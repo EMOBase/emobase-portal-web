@@ -29,8 +29,10 @@ export default function HomePage({ assemblies = [] }: HomePageProps) {
       {/* Hero Section */}
       <div className="max-w-4xl mx-auto px-4 pt-20 pb-16 text-center">
         <h1 className="text-4xl md:text-5xl font-display font-bold tracking-tight mb-5">
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-500/80">
-            Emerging Model Organism
+          <span className="text-[2.2rem] md:text-[2.9rem] text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-500/80 tracking-tighter">
+            <span className="text-4xl md:text-5xl">E</span>merging{" "}
+            <span className="text-4xl md:text-5xl">M</span>odel{" "}
+            <span className="text-4xl md:text-5xl">O</span>rganism
           </span>
           <br />
           <span className="text-slate-700">Database</span>
