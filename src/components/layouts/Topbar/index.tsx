@@ -15,9 +15,11 @@ const homeHref = () => {
 export default function Topbar({
   user,
   showVersionSelector = true,
+  keycloakAdminUrl = "",
 }: {
   user: { email: string; name: string } | null;
   showVersionSelector?: boolean;
+  keycloakAdminUrl?: string;
 }) {
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
@@ -39,7 +41,13 @@ export default function Topbar({
         <div className="flex flex-1 justify-end items-center gap-4">
           <SearchBox variant="topbar" />
 
-          {user ? <AvatarMenu email={user.email} name={user.name} /> : null}
+          {user ? (
+            <AvatarMenu
+              email={user.email}
+              name={user.name}
+              keycloakAdminUrl={keycloakAdminUrl}
+            />
+          ) : null}
         </div>
       </div>
     </header>

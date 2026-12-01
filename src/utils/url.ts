@@ -57,6 +57,35 @@ const warnIfLoopbackFallback = (
   );
 };
 
+export const getKeycloakBaseUrl = (issuerUrl: string): string => {
+  const marker = "/realms/";
+  const realmIndex = issuerUrl.indexOf(marker);
+  return realmIndex === -1 ? "" : issuerUrl.substring(0, realmIndex);
+};
+
+export const getKeycloakRealm = (issuerUrl: string): string => {
+  const marker = "/realms/";
+  const realmIndex = issuerUrl.indexOf(marker);
+  if (realmIndex === -1) return "";
+  return issuerUrl.substring(realmIndex + marker.length).replace(/\/+$/, "");
+};
+
+/**
+ * Browser-facing Keycloak admin console URL for the portal realm, derived from
+ * KEYCLOAK_ISSUER (`<base>/realms/<realm>`). Returns "" when the issuer does
+ * not match that shape, so callers can hide the entry.
+ *
+ * The issuer is read server-side only: KEYCLOAK_ISSUER is not a PUBLIC_*
+ * variable, so it is not available in the client bundle.
+ */
+export const getKeycloakAdminConsoleUrl = (): string => {
+  const issuerUrl = trimTrailingSlash(getUrlEnv("KEYCLOAK_ISSUER"));
+  const baseUrl = getKeycloakBaseUrl(issuerUrl);
+  const realm = getKeycloakRealm(issuerUrl);
+  if (!baseUrl || !realm) return "";
+  return `${baseUrl}/admin/${encodeURIComponent(realm)}/console/`;
+};
+
 export const downloadUrl = (path: string): string => {
   const base = downloadBaseUrl.endsWith("/")
     ? downloadBaseUrl

@@ -1,5 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
-import { Database, LogOut } from "lucide-react";
+import { Database, ExternalLink, LogOut, Users } from "lucide-react";
 import { signOut } from "@zitadel/astro-auth/client";
 
 import { Button } from "@/components/ui/button";
@@ -21,9 +21,11 @@ function getAvatarChars(value: string) {
 export default function AvatarMenu({
   email,
   name,
+  keycloakAdminUrl,
 }: {
   email: string;
   name: string;
+  keycloakAdminUrl?: string;
 }) {
   function onLogout() {
     void signOut({ callbackUrl: "/" });
@@ -61,12 +63,25 @@ export default function AvatarMenu({
               <Database className="h-4 w-4" />
               Data Management
             </Menu.LinkItem>
+            {keycloakAdminUrl ? (
+              <Menu.LinkItem
+                href={keycloakAdminUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-slate-700 outline-none hover:bg-muted focus-visible:bg-muted data-[highlighted]:bg-muted"
+              >
+                <Users className="h-4 w-4" />
+                User Management
+                <ExternalLink className="ml-auto h-3.5 w-3.5 text-slate-400" />
+              </Menu.LinkItem>
+            ) : null}
+            <div className="my-1 h-px bg-slate-100" />
             <Menu.Item className="rounded-md outline-none data-[highlighted]:bg-muted">
               <Button
                 type="button"
                 variant="ghost"
                 onClick={onLogout}
-                className="w-full justify-start rounded-md px-2.5 py-1.5 text-slate-700 hover:bg-transparent"
+                className="h-8 w-full justify-start gap-2 rounded-md px-2.5 text-sm font-normal text-slate-700 hover:bg-transparent"
               >
                 <LogOut className="h-4 w-4" />
                 Sign out

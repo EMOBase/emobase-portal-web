@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import Topbar from "../components/layouts/Topbar/index.tsx";
 import VersionOverrideNotice from "@/components/common/VersionOverrideNotice";
+import { getKeycloakAdminConsoleUrl } from "@/utils/url";
 
 interface Props {
   title: string;
@@ -10,6 +11,7 @@ interface Props {
 
 const { title, showVersionSelector = true } = Astro.props;
 const { user } = Astro.locals;
+const keycloakAdminUrl = getKeycloakAdminConsoleUrl();
 ---
 
 <!doctype html>
@@ -29,7 +31,12 @@ const { user } = Astro.locals;
     <title>{title}</title>
   </head>
   <body class="bg-slate-50 font-body text-slate-900 min-h-screen flex flex-col">
-    <Topbar user={user} showVersionSelector={showVersionSelector} client:load />
+    <Topbar
+      user={user}
+      showVersionSelector={showVersionSelector}
+      keycloakAdminUrl={keycloakAdminUrl}
+      client:load
+    />
     <VersionOverrideNotice client:load />
     <slot />
     <footer class="bg-slate-200 py-10 text-center mt-auto">
