@@ -33,7 +33,7 @@ export default function HomePage({ assemblies = [] }: HomePageProps) {
             Emerging Model Organism
           </span>
           <br />
-          <span className="text-slate-700">Genomic Database</span>
+          <span className="text-slate-700">Database</span>
         </h1>
         <p className="max-w-2xl text-slate-500 mx-auto mb-10 leading-relaxed">
           A centralized repository for specific model organism genome
