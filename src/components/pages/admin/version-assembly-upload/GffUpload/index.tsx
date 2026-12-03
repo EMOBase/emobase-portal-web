@@ -8,6 +8,8 @@ export type { GffMappingConfirmData };
 type GffUploadProps = {
   isOpen: boolean;
   file: File | null;
+  /** The card already holds a READY GFF, so this upload replaces it. */
+  isReplacing?: boolean;
   onClose: () => void;
   onConfirm: (data: GffMappingConfirmData) => void;
   onUploadDifferentFile: () => void;
@@ -16,6 +18,7 @@ type GffUploadProps = {
 const GffUpload = ({
   isOpen,
   file,
+  isReplacing = false,
   onClose,
   onConfirm,
   onUploadDifferentFile,
@@ -38,6 +41,7 @@ const GffUpload = ({
         isOpen={isOpen && !parseError}
         onClose={onClose}
         isParsing={isParsing}
+        isReplacing={isReplacing}
         attributes={attributes}
         subAttributesMap={subAttributesMap}
         onConfirm={onConfirm}

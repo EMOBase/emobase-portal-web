@@ -25,6 +25,8 @@ import { ProgressBar } from "./ProgressBar";
 export interface FileStatus {
   id?: string;
   name: string;
+  /** Stored file name, when it differs from the logical type in `name`. */
+  fileName?: string;
   category: string;
   status:
     | "PENDING"
@@ -78,7 +80,9 @@ export const FileCardBase = ({
   isUploading,
   uploadProgress,
   canUpload = false,
+  canReplace = false,
   onChooseFile,
+  onReplace,
   onDelete,
   isDeleting = false,
   cardSize = "md",
@@ -88,7 +92,10 @@ export const FileCardBase = ({
   isUploading: boolean;
   uploadProgress: number;
   canUpload?: boolean;
+  /** Show the replace action on a READY card (single-file types only). */
+  canReplace?: boolean;
   onChooseFile?: () => void;
+  onReplace?: () => void;
   onDelete?: () => void;
   isDeleting?: boolean;
   cardSize?: "sm" | "md";
@@ -275,7 +282,21 @@ export const FileCardBase = ({
           </div>
         ) : (
           !isDisabled && (
-            <div className="flex w-32 shrink-0 justify-end">
+            <div className="flex w-32 shrink-0 items-center justify-end gap-2">
+              {/* Kept inside the fixed-width status slot so the progress bar
+                  keeps the same width as in PROCESSING and does not jump when
+                  the upload completes. */}
+              {isReady && canReplace && onReplace ? (
+                <button
+                  type="button"
+                  onClick={onReplace}
+                  aria-label={`Replace ${file.name}`}
+                  title={`Replace ${file.name}`}
+                  className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <RefreshCw className="size-4" />
+                </button>
+              ) : null}
               <span
                 className={cn(
                   "rounded-sm px-4 py-1 text-xs font-bold whitespace-nowrap uppercase tracking-widest",

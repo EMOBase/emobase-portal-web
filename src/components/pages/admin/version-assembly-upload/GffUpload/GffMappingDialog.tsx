@@ -25,6 +25,7 @@ type GffMappingDialogProps = {
   isOpen: boolean;
   onClose: () => void;
   isParsing: boolean;
+  isReplacing?: boolean;
   attributes: GffParseResult["attributes"];
   subAttributesMap: GffParseResult["subAttributesMap"];
   onConfirm: (data: GffMappingConfirmData) => void;
@@ -34,6 +35,7 @@ export const GffMappingDialog: React.FC<GffMappingDialogProps> = ({
   isOpen,
   onClose,
   isParsing,
+  isReplacing = false,
   attributes,
   subAttributesMap,
   onConfirm,
@@ -220,6 +222,14 @@ export const GffMappingDialog: React.FC<GffMappingDialogProps> = ({
               ? "Define the unique identifier for your genomic entities by mapping specific attributes from your GFF source file."
               : "Map GFF attributes that contain legacy or alternate gene IDs. These values are indexed so researchers can find genes using identifiers from older nomenclature versions."}
           </Dialog.Description>
+
+          {isReplacing ? (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-700">
+              This replaces the current annotation file. The gene index, gene
+              synonyms and the JBrowse2 annotation track are rebuilt, and the
+              current file is deleted as soon as the new upload completes.
+            </p>
+          ) : null}
 
           {isParsing && (
             <div className="flex flex-col items-center justify-center space-y-4 py-16">
