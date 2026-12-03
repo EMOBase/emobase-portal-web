@@ -105,7 +105,7 @@ export default function HomePage({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   aria-label={`Download data for ${card.name}`}
-                                  className="-mr-2 inline-flex shrink-0 items-center justify-center rounded-md p-2 text-slate-400 outline-none transition-colors hover:bg-slate-100 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-ring"
+                                  className="-mr-2 inline-flex shrink-0 items-center justify-center rounded-md p-2 text-slate-500 outline-none transition-colors hover:bg-slate-100 hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-ring"
                                 />
                               }
                             >
