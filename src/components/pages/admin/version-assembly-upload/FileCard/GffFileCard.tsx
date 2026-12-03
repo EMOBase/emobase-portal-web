@@ -145,6 +145,8 @@ export const GffFileCard = ({
         file={gffFileToUpload}
         isOpen={gffFileToUpload !== null}
         isReplacing={file.status === "READY"}
+        currentFileName={file.fileName}
+        newFileName={gffFileToUpload?.name}
         onConfirm={handleGffMappingConfirm}
         onClose={() => {
           setGffFileToUpload(null);

@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toastManager } from "@/components/ui/toaster";
+import ReplaceFileNotice from "@/components/pages/admin/_shared/FileCard/ReplaceFileNotice";
 import type { GffParseResult } from "./parseGffFile";
 
 export type GffMappingConfirmData = {
@@ -26,6 +27,10 @@ type GffMappingDialogProps = {
   onClose: () => void;
   isParsing: boolean;
   isReplacing?: boolean;
+  /** Stored name of the annotation file this upload replaces. */
+  currentFileName?: string;
+  /** Name of the file the admin picked. */
+  newFileName?: string;
   attributes: GffParseResult["attributes"];
   subAttributesMap: GffParseResult["subAttributesMap"];
   onConfirm: (data: GffMappingConfirmData) => void;
@@ -36,6 +41,8 @@ export const GffMappingDialog: React.FC<GffMappingDialogProps> = ({
   onClose,
   isParsing,
   isReplacing = false,
+  currentFileName,
+  newFileName,
   attributes,
   subAttributesMap,
   onConfirm,
@@ -211,6 +218,11 @@ export const GffMappingDialog: React.FC<GffMappingDialogProps> = ({
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               GFF ID Field Mapping
             </span>
+            {isReplacing ? (
+              <span className="rounded-sm bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-red-600">
+                Replacing annotation file
+              </span>
+            ) : null}
           </div>
 
           <Dialog.Title className="mt-3 font-display text-2xl font-bold text-slate-900">
@@ -222,14 +234,6 @@ export const GffMappingDialog: React.FC<GffMappingDialogProps> = ({
               ? "Define the unique identifier for your genomic entities by mapping specific attributes from your GFF source file."
               : "Map GFF attributes that contain legacy or alternate gene IDs. These values are indexed so researchers can find genes using identifiers from older nomenclature versions."}
           </Dialog.Description>
-
-          {isReplacing ? (
-            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-700">
-              This replaces the current annotation file. The gene index, gene
-              synonyms and the JBrowse2 annotation track are rebuilt, and the
-              current file is deleted as soon as the new upload completes.
-            </p>
-          ) : null}
 
           {isParsing && (
             <div className="flex flex-col items-center justify-center space-y-4 py-16">
@@ -411,37 +415,54 @@ export const GffMappingDialog: React.FC<GffMappingDialogProps> = ({
                 </div>
               )}
 
-              <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-6">
-                {step === 1 ? (
-                  <>
-                    <Button type="button" variant="outline" onClick={onClose}>
-                      Cancel
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => setStep(2)}
-                      disabled={!preview.result}
-                    >
-                      Old Gene ID Mapping
-                      <ArrowRight className="size-4" />
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setStep(1)}
-                    >
-                      <ArrowLeft className="size-4" />
-                      Back
-                    </Button>
-                    <Button type="button" onClick={handleConfirm}>
-                      Confirm Mapping
-                      <ArrowRight className="size-4" />
-                    </Button>
-                  </>
-                )}
+              <div className="mt-8 border-t border-slate-100 pt-6">
+                {isReplacing && step === 2 ? (
+                  <ReplaceFileNotice
+                    className="mb-5"
+                    fileType="genomic.gff"
+                    currentName={currentFileName}
+                    newName={newFileName}
+                  />
+                ) : null}
+
+                <div className="flex items-center justify-between">
+                  {step === 1 ? (
+                    <>
+                      <Button type="button" variant="outline" onClick={onClose}>
+                        Cancel
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => setStep(2)}
+                        disabled={!preview.result}
+                      >
+                        Old Gene ID Mapping
+                        <ArrowRight className="size-4" />
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setStep(1)}
+                      >
+                        <ArrowLeft className="size-4" />
+                        Back
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={isReplacing ? "destructive" : "default"}
+                        onClick={handleConfirm}
+                      >
+                        {isReplacing
+                          ? "Replace annotation file"
+                          : "Confirm Mapping"}
+                        <ArrowRight className="size-4" />
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           )}

@@ -1,21 +1,7 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-
-/** What a replacement rebuilds, per single-file type. */
-const REBUILD_NOTES: Record<string, string> = {
-  "genomic.fna":
-    "The JBrowse2 assembly is rebuilt. BLAST is rebuilt when the version is released (Sync).",
-  "genomic.gff":
-    "The gene index, gene synonyms and the JBrowse2 annotation track are rebuilt.",
-  "rna.fna":
-    "The search index is rebuilt. BLAST is rebuilt when the version is released (Sync).",
-  "cds.fna": "The search index is rebuilt.",
-  "protein.faa":
-    "The search index is rebuilt. BLAST is rebuilt when the version is released (Sync).",
-  "dsrna.csv": "The dsRNA index is rebuilt.",
-};
+import ReplaceFileNotice from "./ReplaceFileNotice";
 
 type ReplaceFileDialogProps = {
   open: boolean;
@@ -41,8 +27,6 @@ const ReplaceFileDialog = ({
   onConfirm,
   onCancel,
 }: ReplaceFileDialogProps) => {
-  const note = REBUILD_NOTES[fileType];
-
   return (
     <Dialog.Root
       open={open}
@@ -57,25 +41,13 @@ const ReplaceFileDialog = ({
             Replace {fileType}?
           </Dialog.Title>
 
-          <Dialog.Description className="mt-2 break-words text-sm leading-relaxed text-slate-600">
-            This replaces{" "}
-            <span className="font-semibold text-slate-900">
-              {currentName ?? "the current file"}
-            </span>{" "}
-            with <span className="font-semibold text-slate-900">{newName}</span>
-            .
+          <Dialog.Description render={<div />} className="mt-2">
+            <ReplaceFileNotice
+              fileType={fileType}
+              currentName={currentName}
+              newName={newName}
+            />
           </Dialog.Description>
-
-          {note ? (
-            <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-700">
-              {note}
-            </p>
-          ) : null}
-
-          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-slate-500">
-            <TriangleAlert className="mt-px size-4 shrink-0 text-amber-500" />
-            The current file is deleted as soon as the new upload completes.
-          </p>
 
           <div className="mt-6 flex justify-end gap-2">
             <Dialog.Close
