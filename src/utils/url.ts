@@ -93,6 +93,27 @@ export const downloadUrl = (path: string): string => {
   return `${base}${path.replace(/^\/+/, "")}`;
 };
 
+/**
+ * Mirrors emobase-genomics' assembly folder naming
+ * (`assemblyversion.AssemblyDirName`). An assembly name is immutable after
+ * creation, so the folder the API created stays in sync with this rule.
+ */
+export const assemblyDirName = (name: string): string =>
+  name.replace(/[^A-Za-z0-9 ._()-]+/g, "_").replace(/^[ .]+|[ .]+$/g, "");
+
+/** Download directory containing every assembly and shared file in a version. */
+export const versionDownloadUrl = (versionName: string): string =>
+  downloadUrl(`emobase-genomics/${encodeURIComponent(versionName)}/`);
+
+/** Download directory for one assembly within a version. */
+export const assemblyDownloadUrl = (
+  versionName: string,
+  dirName: string,
+): string =>
+  downloadUrl(
+    `emobase-genomics/${encodeURIComponent(versionName)}/${encodeURIComponent(dirName)}/`,
+  );
+
 export const assemblyImageUrl = (
   imagePath?: string | null,
 ): string | undefined => {
@@ -115,7 +136,8 @@ export const getApiBaseUrl = (service: ApiService): string => {
   const publicUrl = getPublicApiBaseUrl(service);
   if (!isServer()) return publicUrl;
 
-  const { public: publicKey, internal: internalKey } = API_SERVICE_ENVS[service];
+  const { public: publicKey, internal: internalKey } =
+    API_SERVICE_ENVS[service];
   const internalUrl = getInternalUrl(internalKey);
   if (internalUrl) return internalUrl;
 

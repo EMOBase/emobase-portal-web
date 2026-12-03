@@ -8,7 +8,7 @@ import { formatBytes } from "@/utils/format";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toastManager } from "@/components/ui/toaster";
 import genomicsService, { type VersionItem } from "@/utils/services/genomics";
-import { downloadUrl } from "@/utils/url";
+import { versionDownloadUrl } from "@/utils/url";
 import useService from "@/hooks/useService";
 import useAsyncData from "@/hooks/useAsyncData";
 
@@ -247,9 +247,8 @@ export default function VersionsManager() {
                               target="_blank"
                               className="rounded-lg p-2 text-slate-300 transition-colors hover:text-blue-700"
                               aria-label="Download files"
-                              href={downloadUrl(
-                                `emobase-genomics/${encodeURIComponent(version.name)}/`,
-                              )}
+                              href={versionDownloadUrl(version.name)}
+                              rel="noopener noreferrer"
                             >
                               <Download className="size-4" />
                             </a>
