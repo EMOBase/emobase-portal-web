@@ -270,14 +270,30 @@ export const FileCardBase = ({
                 isError ||
                 isPaused ||
                 file.status === "UPLOADING") && (
-                <button
-                  onClick={onDelete}
-                  disabled={isDeleting}
-                  className="text-slate-300 transition-colors hover:text-red-500 disabled:opacity-50"
-                  title="Delete file"
-                >
-                  <Trash2 className="size-4" />
-                </button>
+                <Tooltip.Provider>
+                  <Tooltip.Root>
+                    <Tooltip.Trigger
+                      type="button"
+                      onClick={onDelete}
+                      disabled={isDeleting}
+                      aria-label="Delete file"
+                      className="text-slate-300 transition-colors hover:text-red-500 disabled:opacity-50"
+                    >
+                      <Trash2 className="size-4" />
+                    </Tooltip.Trigger>
+                    <Tooltip.Portal>
+                      <Tooltip.Positioner
+                        side="top"
+                        sideOffset={6}
+                        className="z-50"
+                      >
+                        <Tooltip.Popup className="max-w-xs break-words rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-md outline-none">
+                          Delete file
+                        </Tooltip.Popup>
+                      </Tooltip.Positioner>
+                    </Tooltip.Portal>
+                  </Tooltip.Root>
+                </Tooltip.Provider>
               )}
           </div>
         ) : (
@@ -287,15 +303,29 @@ export const FileCardBase = ({
                   keeps the same width as in PROCESSING and does not jump when
                   the upload completes. */}
               {isReady && canReplace && onReplace ? (
-                <button
-                  type="button"
-                  onClick={onReplace}
-                  aria-label={`Replace ${file.name}`}
-                  title={`Replace ${file.name}`}
-                  className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <RefreshCw className="size-4" />
-                </button>
+                <Tooltip.Provider>
+                  <Tooltip.Root>
+                    <Tooltip.Trigger
+                      type="button"
+                      onClick={onReplace}
+                      aria-label={`Replace ${file.name}`}
+                      className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                    >
+                      <RefreshCw className="size-4" />
+                    </Tooltip.Trigger>
+                    <Tooltip.Portal>
+                      <Tooltip.Positioner
+                        side="top"
+                        sideOffset={6}
+                        className="z-50"
+                      >
+                        <Tooltip.Popup className="max-w-xs break-words rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-md outline-none">
+                          Replace {file.name}
+                        </Tooltip.Popup>
+                      </Tooltip.Positioner>
+                    </Tooltip.Portal>
+                  </Tooltip.Root>
+                </Tooltip.Provider>
               ) : null}
               <span
                 className={cn(
