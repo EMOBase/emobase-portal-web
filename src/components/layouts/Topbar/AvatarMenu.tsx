@@ -33,6 +33,8 @@ export default function AvatarMenu({
     void signOut({ callbackUrl: "/" });
   }
 
+  const showUserManagement = Boolean(keycloakAdminUrl && canManageUsers);
+
   return (
     <Menu.Root>
       <Menu.Trigger
@@ -65,7 +67,7 @@ export default function AvatarMenu({
               <Database className="h-4 w-4" />
               Data Management
             </Menu.LinkItem>
-            {keycloakAdminUrl && canManageUsers ? (
+            {showUserManagement ? (
               <Menu.LinkItem
                 href={keycloakAdminUrl}
                 target="_blank"
@@ -77,7 +79,9 @@ export default function AvatarMenu({
                 <ExternalLink className="ml-auto h-3.5 w-3.5 text-slate-400" />
               </Menu.LinkItem>
             ) : null}
-            <div className="my-1 h-px bg-slate-100" />
+            {showUserManagement ? (
+              <div className="my-1 h-px bg-slate-100" />
+            ) : null}
             <Menu.Item className="rounded-md outline-none data-[highlighted]:bg-muted">
               <Button
                 type="button"
