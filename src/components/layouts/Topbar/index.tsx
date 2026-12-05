@@ -16,10 +16,12 @@ export default function Topbar({
   user,
   showVersionSelector = true,
   keycloakAdminUrl = "",
+  canManageUsers = false,
 }: {
   user: { email: string; name: string } | null;
   showVersionSelector?: boolean;
   keycloakAdminUrl?: string;
+  canManageUsers?: boolean;
 }) {
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
@@ -46,6 +48,7 @@ export default function Topbar({
               email={user.email}
               name={user.name}
               keycloakAdminUrl={keycloakAdminUrl}
+              canManageUsers={canManageUsers}
             />
           ) : null}
         </div>

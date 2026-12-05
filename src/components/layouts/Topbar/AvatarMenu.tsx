@@ -22,10 +22,12 @@ export default function AvatarMenu({
   email,
   name,
   keycloakAdminUrl,
+  canManageUsers,
 }: {
   email: string;
   name: string;
   keycloakAdminUrl?: string;
+  canManageUsers: boolean;
 }) {
   function onLogout() {
     void signOut({ callbackUrl: "/" });
@@ -63,7 +65,7 @@ export default function AvatarMenu({
               <Database className="h-4 w-4" />
               Data Management
             </Menu.LinkItem>
-            {keycloakAdminUrl ? (
+            {keycloakAdminUrl && canManageUsers ? (
               <Menu.LinkItem
                 href={keycloakAdminUrl}
                 target="_blank"
