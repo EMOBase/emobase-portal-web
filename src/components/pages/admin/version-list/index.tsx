@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Tooltip } from "@base-ui/react/tooltip";
 import { Download, History, Trash2, CheckCircle2 } from "lucide-react";
 
 import CreateVersionButton from "./CreateVersionButton";
@@ -21,6 +22,18 @@ const statusStyles: Record<VersionItem["status"], string> = {
 };
 
 const PAGE_SIZE = 100;
+
+function TooltipPopup({ label }: { label: string }) {
+  return (
+    <Tooltip.Portal>
+      <Tooltip.Positioner side="bottom" sideOffset={6} className="z-50">
+        <Tooltip.Popup className="rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-md outline-none">
+          {label}
+        </Tooltip.Popup>
+      </Tooltip.Positioner>
+    </Tooltip.Portal>
+  );
+}
 
 function StatusBadge({
   status,
@@ -185,84 +198,18 @@ export default function VersionsManager() {
                       <div className="flex items-center justify-end gap-1">
                         {version.status === "DRAFT" ||
                         version.status === "MISSING_REQUIRED_FILE" ? (
-                          <ConfirmDialog
-                            trigger={
-                              <button
-                                type="button"
-                                disabled={pendingName === version.name}
-                                className="rounded-lg p-2 text-slate-300 transition-colors hover:text-rose-500 disabled:opacity-50"
-                                aria-label="Delete version"
-                              >
-                                <Trash2 className="size-4" />
-                              </button>
-                            }
-                            title="Delete version"
-                            description={
-                              <>
-                                Are you sure you want to delete version{" "}
-                                <span className="font-semibold text-slate-700">
-                                  {version.name}
-                                </span>
-                                ? This action cannot be undone.
-                              </>
-                            }
-                            confirmLabel="Delete"
-                            destructive
-                            onConfirm={async () => {
-                              await deleteVersion(version.name);
-                              refresh();
-                            }}
-                          />
-                        ) : (
-                          <>
-                            {version.status === "READY" &&
-                              !version.isDefault && (
-                                <ConfirmDialog
-                                  trigger={
-                                    <button
-                                      disabled={pendingName === version.name}
-                                      className="rounded-lg p-2 text-slate-300 transition-colors hover:text-blue-500 disabled:opacity-50"
-                                      aria-label="Set as default"
-                                    >
-                                      <CheckCircle2 className="size-4" />
-                                    </button>
-                                  }
-                                  title="Set as Default"
-                                  description={
-                                    <>
-                                      Are you sure you want to set version{" "}
-                                      <span className="font-semibold text-slate-700">
-                                        {version.name}
-                                      </span>{" "}
-                                      to be the default version?
-                                    </>
-                                  }
-                                  onConfirm={async () => {
-                                    await releaseVersion(version.name);
-                                    refresh();
-                                  }}
-                                />
-                              )}
-                            <a
-                              target="_blank"
-                              className="rounded-lg p-2 text-slate-300 transition-colors hover:text-blue-700"
-                              aria-label="Download files"
-                              href={versionDownloadUrl(version.name)}
-                              rel="noopener noreferrer"
-                            >
-                              <Download className="size-4" />
-                            </a>
-                            {!version.isDefault && (
+                          <Tooltip.Provider>
+                            <Tooltip.Root>
                               <ConfirmDialog
                                 trigger={
-                                  <button
+                                  <Tooltip.Trigger
                                     type="button"
                                     disabled={pendingName === version.name}
                                     className="rounded-lg p-2 text-slate-300 transition-colors hover:text-rose-500 disabled:opacity-50"
                                     aria-label="Delete version"
                                   >
                                     <Trash2 className="size-4" />
-                                  </button>
+                                  </Tooltip.Trigger>
                                 }
                                 title="Delete version"
                                 description={
@@ -281,6 +228,99 @@ export default function VersionsManager() {
                                   refresh();
                                 }}
                               />
+                              <TooltipPopup label="Delete version" />
+                            </Tooltip.Root>
+                          </Tooltip.Provider>
+                        ) : (
+                          <>
+                            {version.status === "READY" &&
+                              !version.isDefault && (
+                                <Tooltip.Provider>
+                                  <Tooltip.Root>
+                                    <ConfirmDialog
+                                      trigger={
+                                        <Tooltip.Trigger
+                                          type="button"
+                                          disabled={
+                                            pendingName === version.name
+                                          }
+                                          className="rounded-lg p-2 text-slate-300 transition-colors hover:text-blue-500 disabled:opacity-50"
+                                          aria-label="Set as default"
+                                        >
+                                          <CheckCircle2 className="size-4" />
+                                        </Tooltip.Trigger>
+                                      }
+                                      title="Set as Default"
+                                      description={
+                                        <>
+                                          Are you sure you want to set version{" "}
+                                          <span className="font-semibold text-slate-700">
+                                            {version.name}
+                                          </span>{" "}
+                                          to be the default version?
+                                        </>
+                                      }
+                                      onConfirm={async () => {
+                                        await releaseVersion(version.name);
+                                        refresh();
+                                      }}
+                                    />
+                                    <TooltipPopup label="Set as default" />
+                                  </Tooltip.Root>
+                                </Tooltip.Provider>
+                              )}
+                            <Tooltip.Provider>
+                              <Tooltip.Root>
+                                <Tooltip.Trigger
+                                  render={
+                                    <a
+                                      target="_blank"
+                                      className="rounded-lg p-2 text-slate-300 transition-colors hover:text-blue-700"
+                                      aria-label="Download files"
+                                      href={versionDownloadUrl(version.name)}
+                                      rel="noopener noreferrer"
+                                    />
+                                  }
+                                >
+                                  <Download className="size-4" />
+                                </Tooltip.Trigger>
+                                <TooltipPopup label="Download files" />
+                              </Tooltip.Root>
+                            </Tooltip.Provider>
+                            {!version.isDefault && (
+                              <Tooltip.Provider>
+                                <Tooltip.Root>
+                                  <ConfirmDialog
+                                    trigger={
+                                      <Tooltip.Trigger
+                                        type="button"
+                                        disabled={pendingName === version.name}
+                                        className="rounded-lg p-2 text-slate-300 transition-colors hover:text-rose-500 disabled:opacity-50"
+                                        aria-label="Delete version"
+                                      >
+                                        <Trash2 className="size-4" />
+                                      </Tooltip.Trigger>
+                                    }
+                                    title="Delete version"
+                                    description={
+                                      <>
+                                        Are you sure you want to delete version{" "}
+                                        <span className="font-semibold text-slate-700">
+                                          {version.name}
+                                        </span>
+                                        ? This action cannot be undone.
+                                      </>
+                                    }
+                                    confirmLabel="Delete"
+                                    destructive
+                                    onConfirm={async () => {
+                                      await deleteVersion(version.name);
+                                      refresh();
+                                    }}
+                                  />
+                                  <TooltipPopup label="Delete version" />
+                                </Tooltip.Root>
+                              </Tooltip.Provider>
                             )}
                           </>
                         )}
