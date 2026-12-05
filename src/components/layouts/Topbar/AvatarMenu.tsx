@@ -5,17 +5,17 @@ import { signOut } from "@zitadel/astro-auth/client";
 import { Button } from "@/components/ui/button";
 
 function getAvatarChars(value: string) {
-  const words = value.trim().split(" ");
+  const words = value.trim().split(/\s+/);
 
   if (words.length > 1) {
     return words[0][0] + words[1][0];
   }
 
-  if (words[0].length > 1) {
+  if (words[0]?.length > 1) {
     return words[0][0] + words[0][1];
   }
 
-  return words[0][0];
+  return words[0]?.[0] ?? "?";
 }
 
 export default function AvatarMenu({
