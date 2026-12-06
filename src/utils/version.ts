@@ -55,22 +55,15 @@ export const runWithVersionContext = async <T>(
   return await storage.run(selection, fn);
 };
 
-export type ResolverOptions = {
-  /** Fall back to the default version when none is selected. */
-  fallback?: boolean;
-};
-
 /**
  * Creates a resolver for the viewed version. A URL override wins when valid;
- * an invalid override falls back to the saved selection, then to the default
- * when `fallback` is enabled. The result is memoized per resolver instance;
- * server resolvers in one request share one versions fetch.
+ * an invalid override falls back to the saved selection, then to the default.
+ * The result is memoized per resolver instance; server resolvers in one
+ * request share one versions fetch.
  */
 export const createVersionResolver = (
   fetchVersions: () => Promise<VersionInfo[]>,
-  options: ResolverOptions = {},
 ): (() => Promise<string | undefined>) => {
-  const { fallback = false } = options;
   let resolvedVersion: Promise<string | undefined> | undefined;
   return (): Promise<string | undefined> => {
     if (!resolvedVersion) {
@@ -115,8 +108,6 @@ export const createVersionResolver = (
           )
             return selectedVersion;
         }
-
-        if (!fallback) return undefined;
 
         versions ??= await fetchVersionsOnce();
         return versions.find((v) => v.isDefault)?.name || versions[0]?.name;
