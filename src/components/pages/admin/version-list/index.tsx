@@ -23,11 +23,25 @@ const statusStyles: Record<VersionItem["status"], string> = {
 
 const PAGE_SIZE = 100;
 
-function TooltipPopup({ label }: { label: string }) {
+const DEFAULT_VERSION_HINT =
+  "The default version is the live release: it is what visitors see first in search and the genome browser, and the only one available in BLAST. Earlier versions remain available to browse.";
+
+function TooltipPopup({
+  label,
+  className,
+}: {
+  label: string;
+  className?: string;
+}) {
   return (
     <Tooltip.Portal>
       <Tooltip.Positioner side="bottom" sideOffset={6} className="z-50">
-        <Tooltip.Popup className="rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-md outline-none">
+        <Tooltip.Popup
+          className={cn(
+            "rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-md outline-none",
+            className,
+          )}
+        >
           {label}
         </Tooltip.Popup>
       </Tooltip.Positioner>
@@ -96,16 +110,34 @@ export default function VersionsManager() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900">
-            Data Management
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Upload and publish genomic data
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900">
+              Data Management
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Manage the genomic data shown across all EMOBase sites
+            </p>
+          </div>
+          <CreateVersionButton onCreate={(name) => createVersion({ name })} />
+        </div>
+        <div className="max-w-3xl space-y-2 text-sm text-slate-500">
+          <p>
+            Each version is one data release shared by all species. It consists
+            of assemblies, one per species (e.g. <i>Tribolium castaneum</i>,
+            Tcas5.2), and orthology tables linking genes across species. An
+            assembly is the collection of data for that genome assembly: genome
+            sequence, gene annotations, transcript and protein sequences, gene
+            synonyms, dsRNAs and genome browser tracks.
+          </p>
+          <p>
+            Community Coordinators work within an existing version: open the
+            version being prepared (or the current default), then create an
+            assembly for their species, update the data in it, or remove the
+            whole assembly with all its data.
           </p>
         </div>
-        <CreateVersionButton onCreate={(name) => createVersion({ name })} />
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -176,9 +208,20 @@ export default function VersionsManager() {
                           {version.name}
                         </a>
                         {version.isDefault && (
-                          <span className="rounded-sm bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700">
-                            DEFAULT
-                          </span>
+                          <Tooltip.Provider>
+                            <Tooltip.Root>
+                              <Tooltip.Trigger
+                                type="button"
+                                className="cursor-help rounded-sm bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700"
+                              >
+                                DEFAULT
+                              </Tooltip.Trigger>
+                              <TooltipPopup
+                                className="max-w-xs px-3 py-2 font-normal leading-relaxed"
+                                label={DEFAULT_VERSION_HINT}
+                              />
+                            </Tooltip.Root>
+                          </Tooltip.Provider>
                         )}
                       </div>
                     </td>
