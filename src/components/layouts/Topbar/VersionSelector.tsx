@@ -8,11 +8,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { getCookie, setCookie, VERSION_COOKIE_NAME } from "@/utils/cookie";
-import genomicsService, {
-  type PublicVersionItem,
-} from "@/utils/services/genomics";
+import genomicsService, { type VersionItem } from "@/utils/services/genomics";
 
-const getDefaultVersion = (versions: PublicVersionItem[]) =>
+const getDefaultVersion = (versions: VersionItem[]) =>
   versions.find((version) => version.isDefault)?.name ?? versions[0]?.name;
 
 /**
@@ -20,7 +18,7 @@ const getDefaultVersion = (versions: PublicVersionItem[]) =>
  * read here because it is a temporary viewing override, not a selection.
  */
 export default function VersionSelector() {
-  const [versions, setVersions] = useState<PublicVersionItem[]>([]);
+  const [versions, setVersions] = useState<VersionItem[]>([]);
   const [selectedVersion, setSelectedVersion] = useState<string>();
 
   useEffect(() => {
@@ -28,14 +26,14 @@ export default function VersionSelector() {
     const load = async () => {
       try {
         const { fetchPublicVersions } = genomicsService();
-        const publicVersions = await fetchPublicVersions();
+        const fetchedVersions = await fetchPublicVersions();
         if (cancelled) return;
-        setVersions(publicVersions);
+        setVersions(fetchedVersions);
 
         const cookieVersion = getCookie(VERSION_COOKIE_NAME);
-        const selected = publicVersions.some((v) => v.name === cookieVersion)
+        const selected = fetchedVersions.some((v) => v.name === cookieVersion)
           ? (cookieVersion as string)
-          : getDefaultVersion(publicVersions);
+          : getDefaultVersion(fetchedVersions);
         setSelectedVersion(selected);
       } catch {
         if (!cancelled) setVersions([]);

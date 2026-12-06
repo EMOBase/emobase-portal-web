@@ -64,7 +64,7 @@ export type ResolverOptions = {
  * Creates a resolver for the viewed version. A URL override wins when valid;
  * an invalid override falls back to the saved selection, then to the default
  * when `fallback` is enabled. The result is memoized per resolver instance;
- * server resolvers in one request share a `/public/versions` fetch.
+ * server resolvers in one request share one versions fetch.
  */
 export const createVersionResolver = (
   fetchVersions: () => Promise<VersionInfo[]>,

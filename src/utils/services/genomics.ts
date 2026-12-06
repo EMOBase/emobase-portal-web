@@ -2,7 +2,7 @@ import { apiFetch } from "@/utils/apiFetch";
 import { createVersionResolver } from "@/utils/version";
 
 export type VersionItem = {
-  id: string;
+  id: number;
   name: string;
   createdAt: string;
   createdBy: string;
@@ -19,19 +19,6 @@ type FetchVersionsResponse = {
     total: number;
     versions: VersionItem[];
   };
-  requestId: string;
-};
-
-export type PublicVersionItem = {
-  id: number;
-  name: string;
-  isDefault: boolean;
-  status: "DRAFT" | "PROCESSING" | "ERROR" | "READY" | "MISSING_REQUIRED_FILE";
-  createdAt: string;
-};
-
-type FetchPublicVersionsResponse = {
-  data: PublicVersionItem[];
   requestId: string;
 };
 
@@ -171,28 +158,19 @@ export type SearchOptions = {
 };
 
 const genomicsService = (fetch: typeof apiFetch = apiFetch) => {
-  // /public/versions is deprecated in favour of GET /versions, but it is the
-  // only endpoint that filters by status server-side (GET /versions ignores
-  // ?status), and the selector must not show DRAFT/PROCESSING versions.
-  const fetchPublicVersions = async () => {
-    const res = await fetch<FetchPublicVersionsResponse>(
-      "genomicsservice",
-      "/public/versions",
-      {
-        query: { status: "READY" },
-      },
-    );
-    return res.data;
-  };
-
-  const resolveVersion = createVersionResolver(fetchPublicVersions);
-
   const fetchVersions = async (opts?: { page: number; pageSize: number }) => {
     const { page = 1, pageSize = 10 } = opts ?? {};
     const url = `/versions?page=${page}&page_size=${pageSize}`;
 
     return await fetch<FetchVersionsResponse>("genomicsservice", url);
   };
+
+  const fetchPublicVersions = async (): Promise<VersionItem[]> => {
+    const res = await fetchVersions({ page: 1, pageSize: 100 });
+    return res.data.versions;
+  };
+
+  const resolveVersion = createVersionResolver(fetchPublicVersions);
 
   const createVersion = async (versionInput: CreateVersionInput) => {
     return await fetch<CreateVersionResponse>("genomicsservice", "/versions", {
