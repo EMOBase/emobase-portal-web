@@ -211,6 +211,7 @@ export default function VersionAssemblyUpload({
       trackName: string;
       category?: string;
       selectInDefaultSession?: boolean;
+      textIndex?: boolean;
     }>
   >([]);
 
@@ -223,10 +224,11 @@ export default function VersionAssemblyUpload({
     trackName: string,
     category?: string,
     selectInDefaultSession?: boolean,
+    textIndex?: boolean,
   ) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setJBrowseTrackUploads((prev) => [
-      { id, file, trackName, category, selectInDefaultSession },
+      { id, file, trackName, category, selectInDefaultSession, textIndex },
       ...prev,
     ]);
   }
@@ -313,6 +315,7 @@ export default function VersionAssemblyUpload({
               trackName={item.trackName}
               category={item.category}
               selectInDefaultSession={item.selectInDefaultSession}
+              textIndex={item.textIndex}
               onComplete={() => {
                 setJBrowseTrackUploads((prev) =>
                   prev.filter((u) => u.id !== item.id),

@@ -7,6 +7,7 @@ export const JBrowseTrackFileCard = ({
   trackName,
   category,
   selectInDefaultSession,
+  textIndex,
   onComplete,
   size = "sm",
 }: {
@@ -16,6 +17,7 @@ export const JBrowseTrackFileCard = ({
   trackName: string;
   category?: string;
   selectInDefaultSession?: boolean;
+  textIndex?: boolean;
   onComplete: () => void;
   size?: "sm" | "md";
 }) => (
@@ -28,6 +30,7 @@ export const JBrowseTrackFileCard = ({
       trackName,
       category,
       selectInDefaultSession,
+      textIndex,
     }}
     category={trackName}
     icon="database"

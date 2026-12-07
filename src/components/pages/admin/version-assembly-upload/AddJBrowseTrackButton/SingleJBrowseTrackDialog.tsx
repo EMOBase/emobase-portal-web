@@ -25,12 +25,14 @@ export function SingleJBrowseTrackDialog({
     trackName: string;
     category: string;
     selectInDefaultSession: boolean;
+    textIndex: boolean;
   }>({
     defaultValues: {
       file: null,
       trackName: "",
       category: "",
       selectInDefaultSession: false,
+      textIndex: false,
     },
     validate: (values) => ({
       file: !values.file
@@ -46,6 +48,7 @@ export function SingleJBrowseTrackDialog({
         values.trackName.trim(),
         values.category.trim() || undefined,
         values.selectInDefaultSession,
+        values.textIndex,
       ),
   });
 
@@ -116,17 +119,29 @@ export function SingleJBrowseTrackDialog({
             />
           </Field>
 
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input
-              type="checkbox"
-              checked={form.values.selectInDefaultSession}
-              onChange={(e) =>
-                form.setField("selectInDefaultSession", e.target.checked)
-              }
-              className="size-4 rounded-sm border-slate-300"
-            />
-            Select this track in default session
-          </label>
+          <div className="space-y-3">
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={form.values.selectInDefaultSession}
+                onChange={(e) =>
+                  form.setField("selectInDefaultSession", e.target.checked)
+                }
+                className="size-4 rounded-sm border-slate-300"
+              />
+              Select this track in default session
+            </label>
+
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={form.values.textIndex}
+                onChange={(e) => form.setField("textIndex", e.target.checked)}
+                className="size-4 rounded-sm border-slate-300"
+              />
+              Index this track for JBrowse2 search
+            </label>
+          </div>
 
           {form.formError ? (
             <p className="mt-4 text-sm text-destructive">{form.formError}</p>

@@ -36,6 +36,10 @@ const TRACK_MANIFEST_COLUMNS = [
     name: "selectInDefaultSession",
     hint: "optional: whether the track is shown in the default session (true or false).",
   },
+  {
+    name: "textIndex",
+    hint: "optional: whether the track gets a text index, so its features can be found from JBrowse2's search box (true or false).",
+  },
 ];
 
 export function BatchJBrowseTrackDialog({
