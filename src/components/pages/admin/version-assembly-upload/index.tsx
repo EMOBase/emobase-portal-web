@@ -131,6 +131,7 @@ export default function VersionAssemblyUpload({
       return {
         id: fileDetail?.id,
         name: fileName,
+        fileName: fileDetail?.filePath.split("/").pop(),
         category: config.category,
         icon: config.icon,
         status,
@@ -268,6 +269,7 @@ export default function VersionAssemblyUpload({
               file={file}
               versionName={versionName}
               assemblyId={assemblyId}
+              canReplace
               onRefresh={refresh}
             />
           ) : (
@@ -276,6 +278,7 @@ export default function VersionAssemblyUpload({
               file={file}
               versionName={versionName}
               assemblyId={assemblyId}
+              canReplace
               onRefresh={refresh}
             />
           ),
