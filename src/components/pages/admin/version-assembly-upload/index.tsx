@@ -6,6 +6,7 @@ import { JBrowseTrackBundleUpload } from "./JBrowseTrackBundleUpload";
 import { GffFileCard, JBrowseTrackFileCard, SynonymFileCard } from "./FileCard";
 import { BundleProcessingPanel } from "../_shared/BundleProcessingPanel";
 import { FileCard, type FileStatus } from "../_shared/FileCard";
+import { POLL_INTERVAL_MS } from "../_shared/polling";
 import { useBundleUploads } from "../_shared/useBundleUploads";
 import genomicsService, {
   type FileDetail,
@@ -201,7 +202,7 @@ export default function VersionAssemblyUpload({
 
   React.useEffect(() => {
     if (!needsPolling) return;
-    const timer = setInterval(refresh, 5000);
+    const timer = setInterval(refresh, POLL_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [needsPolling, refresh]);
 

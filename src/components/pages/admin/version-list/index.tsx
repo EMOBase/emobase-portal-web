@@ -3,6 +3,7 @@ import { Tooltip } from "@base-ui/react/tooltip";
 import { Download, History, Trash2, CheckCircle2 } from "lucide-react";
 
 import CreateVersionButton from "./CreateVersionButton";
+import { POLL_INTERVAL_MS } from "../_shared/polling";
 import { cn } from "@/utils/classname";
 import { formatDate } from "./utils";
 import { formatBytes } from "@/utils/format";
@@ -122,7 +123,7 @@ export default function VersionsManager() {
     if (!anyProcessing) return;
     const timer = window.setInterval(
       () => setRefreshKey((prev) => prev + 1),
-      5000,
+      POLL_INTERVAL_MS,
     );
     return () => window.clearInterval(timer);
   }, [anyProcessing]);

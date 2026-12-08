@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { POLL_INTERVAL_MS } from "./polling";
 import { toastManager } from "@/components/ui/toaster";
 import useService from "@/hooks/useService";
 import genomicsService, {
@@ -133,7 +134,9 @@ export function useVersionRelease(
       }
     };
     void tick();
-    const timer = shouldPoll ? window.setInterval(tick, 3000) : null;
+    const timer = shouldPoll
+      ? window.setInterval(tick, POLL_INTERVAL_MS)
+      : null;
     return () => {
       cancelled = true;
       if (timer !== null) window.clearInterval(timer);

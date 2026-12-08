@@ -8,6 +8,7 @@ import AddOrthologyButton, {
 import { OrthologyFileCard } from "./OrthologyFileCard";
 import { OrthologyBundleUpload } from "./OrthologyBundleUpload";
 import { BundleProcessingPanel } from "../_shared/BundleProcessingPanel";
+import { POLL_INTERVAL_MS } from "../_shared/polling";
 import { useBundleUploads } from "../_shared/useBundleUploads";
 import {
   FileCard,
@@ -154,7 +155,7 @@ export default function VersionOrthology({
 
   React.useEffect(() => {
     if (!needsPolling) return;
-    const timer = setInterval(refresh, 5000);
+    const timer = setInterval(refresh, POLL_INTERVAL_MS);
     return () => clearInterval(timer);
   }, [needsPolling, refresh]);
 
