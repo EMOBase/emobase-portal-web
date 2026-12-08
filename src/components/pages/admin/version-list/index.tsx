@@ -100,7 +100,8 @@ export default function VersionsManager() {
       toastManager.add({
         type: "success",
         title: `Release started for ${name}`,
-        description: "Rebuilding BLAST databases and promoting default views.",
+        description:
+          "Rebuilding BLAST databases and updating JBrowse2 defaults.",
       });
       refresh();
     } catch (err) {

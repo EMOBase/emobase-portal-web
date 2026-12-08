@@ -189,7 +189,7 @@ export default function VersionDetail({ versionName }: VersionDetailProps) {
             {versionData?.isDefault
               ? "Sync in progress"
               : "Release in progress"}{" "}
-            — rebuilding BLAST databases and promoting default views.
+            — rebuilding BLAST databases and updating JBrowse2 defaults.
           </span>
         </div>
       ) : null}

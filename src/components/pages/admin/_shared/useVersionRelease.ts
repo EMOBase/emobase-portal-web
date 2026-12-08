@@ -156,13 +156,6 @@ export function useVersionRelease(
         wasActive.current = true;
         setActiveJobs(jobs.filter(isActiveJob));
       }
-      toastManager.add({
-        type: "success",
-        title: startedAsDefault.current
-          ? `Sync started for ${versionName}`
-          : `Release started for ${versionName}`,
-        description: "Rebuilding BLAST databases and promoting default views.",
-      });
       // Pick up the enqueued jobs immediately; the poll takes over after.
       const latest = await fetchJobs(versionName, RELEASE_JOB_TYPES);
       applyJobs(latest.data);
