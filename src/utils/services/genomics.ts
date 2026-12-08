@@ -90,6 +90,22 @@ export type FileJobSummary = {
   error?: string | null;
 };
 
+type FetchJobsResponse = {
+  data: FileJobSummary[];
+  requestId: string;
+};
+
+type ReleaseVersionResponse = {
+  data: {
+    id: number;
+    name: string;
+    isDefault: boolean;
+    status: VersionItem["status"];
+    jobs: FileJobSummary[];
+  };
+  requestId: string;
+};
+
 export type FileDetail = {
   id: string;
   filePath: string;
@@ -282,6 +298,15 @@ const genomicsService = (fetch: typeof apiFetch = apiFetch) => {
     );
   };
 
+  const fetchJobs = async (version: string, types?: string[]) => {
+    return await fetch<FetchJobsResponse>("genomicsservice", "/jobs", {
+      query: {
+        version,
+        ...(types && types.length > 0 ? { type: types } : {}),
+      },
+    });
+  };
+
   const deleteUploadFile = async (id: string) => {
     return await fetch<{ data: FileJobSummary; requestId: string }>(
       "genomicsservice",
@@ -322,7 +347,7 @@ const genomicsService = (fetch: typeof apiFetch = apiFetch) => {
   };
 
   const releaseVersion = async (version: string) => {
-    return await fetch<{ data: any; requestId: string }>(
+    return await fetch<ReleaseVersionResponse>(
       "genomicsservice",
       `/versions/${version}/release`,
       {
@@ -364,6 +389,7 @@ const genomicsService = (fetch: typeof apiFetch = apiFetch) => {
     deleteAssemblyVersionImage,
     fetchManifestTemplate,
     fetchVersionDetail,
+    fetchJobs,
     deleteUploadFile,
     deleteVersion,
     deleteAssemblyVersion,

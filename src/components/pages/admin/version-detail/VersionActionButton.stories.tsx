@@ -50,7 +50,17 @@ export const Releasing: Story = {
   args: { pending: "release" },
 };
 
+export const ReleasingProcessing: Story = {
+  name: "Releasing (status PROCESSING after release started)",
+  args: { status: "PROCESSING", pending: "release" },
+};
+
 export const Syncing: Story = {
   name: "Syncing (pending)",
   args: { isDefault: true, pending: "sync" },
+};
+
+export const SyncingProcessing: Story = {
+  name: "Syncing (status PROCESSING after sync started)",
+  args: { status: "PROCESSING", isDefault: true, pending: "sync" },
 };

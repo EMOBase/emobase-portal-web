@@ -1,11 +1,12 @@
 import * as React from "react";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight, Loader2 } from "lucide-react";
 
 import AddAssemblyCard from "./AddAssemblyCard";
 import AssemblyCard from "./AssemblyCard";
 import VersionActionButton from "./VersionActionButton";
 import type { AssemblyFormValues } from "./AssemblyFormModal";
 import { toastManager } from "@/components/ui/toaster";
+import { useVersionRelease } from "@/components/pages/admin/_shared/useVersionRelease";
 import genomicsService from "@/utils/services/genomics";
 import type { AssemblyVersionDetail } from "@/utils/services/genomics";
 import { assemblyImageUrl } from "@/utils/url";
@@ -44,7 +45,6 @@ function assemblySize(files: AssemblyVersionDetail["files"]): number {
 export default function VersionDetail({ versionName }: VersionDetailProps) {
   const {
     fetchVersionDetail,
-    releaseVersion,
     deleteAssemblyVersion,
     updateAssemblyVersion,
     setAssemblyVersionImage,
@@ -52,7 +52,6 @@ export default function VersionDetail({ versionName }: VersionDetailProps) {
   } = useService(genomicsService);
 
   const [refreshKey, setRefreshKey] = React.useState(0);
-  const [action, setAction] = React.useState<"release" | "sync" | null>(null);
 
   const { data } = useAsyncData(
     () => fetchVersionDetail(versionName),
@@ -62,20 +61,29 @@ export default function VersionDetail({ versionName }: VersionDetailProps) {
   const versionData = data?.data;
   const assemblies = versionData?.assemblies ?? [];
 
-  async function handleAction(kind: "release" | "sync") {
-    setAction(kind);
-    try {
-      await releaseVersion(versionName);
-      setRefreshKey((prev) => prev + 1);
-    } catch (err) {
-      toastManager.add({
-        type: "error",
-        title: `Failed to ${kind === "sync" ? "sync" : "set as default"} ${versionName}`,
-        description: err instanceof Error ? err.message : undefined,
-      });
-    } finally {
-      setAction(null);
-    }
+  const { submitting, release, activeJobs, activeKind } = useVersionRelease(
+    versionName,
+    {
+      isDefault: versionData?.isDefault,
+      onSettled: () => setRefreshKey((prev) => prev + 1),
+    },
+  );
+
+  // Release/sync is derived from the release job rows, not from the version
+  // PROCESSING status (uploads set that too). On reload activeKind is unknown,
+  // so fall back to whether this version is the default one.
+  const busyKind =
+    submitting ??
+    activeKind ??
+    (activeJobs.length > 0
+      ? versionData?.isDefault
+        ? "sync"
+        : "release"
+      : null);
+  const releaseInProgress = submitting !== null || activeJobs.length > 0;
+
+  function handleAction(kind: "release" | "sync") {
+    void release(kind);
   }
 
   async function handleUpdateAssembly(
@@ -184,11 +192,21 @@ export default function VersionDetail({ versionName }: VersionDetailProps) {
         <VersionActionButton
           status={versionData?.status}
           isDefault={versionData?.isDefault}
-          pending={action}
-          onRelease={() => void handleAction("release")}
-          onSync={() => void handleAction("sync")}
+          pending={busyKind}
+          onRelease={() => handleAction("release")}
+          onSync={() => handleAction("sync")}
         />
       </div>
+
+      {releaseInProgress ? (
+        <div className="mb-6 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
+          <Loader2 className="size-4 shrink-0 animate-spin" />
+          <span>
+            {busyKind === "sync" ? "Sync in progress" : "Release in progress"} —
+            rebuilding BLAST databases and promoting default views.
+          </span>
+        </div>
+      ) : null}
 
       <section className="mb-8">
         <h2 className="mb-4 text-lg font-bold text-slate-800">Orthology</h2>

@@ -96,6 +96,11 @@ export default function VersionsManager() {
     setPendingName(name);
     try {
       await action();
+      toastManager.add({
+        type: "success",
+        title: `Release started for ${name}`,
+        description: "Rebuilding BLAST databases and promoting default views.",
+      });
       refresh();
     } catch (err) {
       toastManager.add({
@@ -107,6 +112,20 @@ export default function VersionsManager() {
       setPendingName(null);
     }
   }
+
+  // Release jobs run in workers; keep the list's status pills fresh while any
+  // version (including this one's uploads) is processing.
+  const anyProcessing = versions.some(
+    (version) => version.status === "PROCESSING",
+  );
+  React.useEffect(() => {
+    if (!anyProcessing) return;
+    const timer = window.setInterval(
+      () => setRefreshKey((prev) => prev + 1),
+      5000,
+    );
+    return () => window.clearInterval(timer);
+  }, [anyProcessing]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
@@ -304,8 +323,10 @@ export default function VersionsManager() {
                                         </>
                                       }
                                       onConfirm={async () => {
-                                        await releaseVersion(version.name);
-                                        refresh();
+                                        await run(
+                                          () => releaseVersion(version.name),
+                                          version.name,
+                                        );
                                       }}
                                     />
                                     <TooltipPopup label="Set as default" />
