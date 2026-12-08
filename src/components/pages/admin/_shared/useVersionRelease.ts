@@ -6,8 +6,6 @@ import genomicsService, {
   type FileJobSummary,
 } from "@/utils/services/genomics";
 
-export type VersionReleaseKind = "release" | "sync";
-
 // Jobs a release enqueues: the BLAST setup/remove jobs for every assembly.
 // Ordinary upload jobs must never make the release banner appear.
 export const RELEASE_JOB_TYPES: string[] = [
@@ -33,9 +31,10 @@ const isActiveJob = (job: FileJobSummary) =>
  * too. The long-running state comes from BLAST release jobs only, so it
  * survives a page reload and never labels an upload as a release.
  *
- * Local state is limited to the POST in flight and the job IDs returned by the
- * last release, which attribute completion/failure to this click instead of an
- * older release's historical jobs.
+ * There is one release endpoint and one action; whether it reads as "Set as
+ * Default" or "Sync" comes from isDefault. A release flips isDefault from
+ * false to true, so the value at the start of the action is captured for the
+ * start/finish wording.
  */
 export function useVersionRelease(
   versionName: string,
@@ -45,20 +44,22 @@ export function useVersionRelease(
   }: { isDefault?: boolean; onSettled?: () => void } = {},
 ) {
   const { fetchJobs, releaseVersion } = useService(genomicsService);
-  const [submitting, setSubmitting] = React.useState<VersionReleaseKind | null>(
-    null,
-  );
+  const [submitting, setSubmitting] = React.useState(false);
   const [activeJobs, setActiveJobs] = React.useState<FileJobSummary[]>([]);
-  const [activeKind, setActiveKind] = React.useState<VersionReleaseKind | null>(
-    null,
-  );
 
   const submittedJobIDs = React.useRef<Set<number>>(new Set());
-  const activeKindRef = React.useRef<VersionReleaseKind | null>(null);
   const wasActive = React.useRef(false);
   const failureNotified = React.useRef(false);
   const isDefaultRef = React.useRef(isDefault);
+  // Frozen when the action starts so a release's promotion to default does not
+  // turn its "now the default" toast into "synced". While no action is in
+  // flight it tracks isDefault, which keeps a reload mid-release correct.
+  const startedAsDefault = React.useRef(isDefault);
+  const actionInFlight = React.useRef(false);
   isDefaultRef.current = isDefault;
+  if (!actionInFlight.current) {
+    startedAsDefault.current = isDefault;
+  }
   const onSettledRef = React.useRef(onSettled);
   onSettledRef.current = onSettled;
 
@@ -81,28 +82,23 @@ export function useVersionRelease(
         failureNotified.current = true;
         toastManager.add({
           type: "error",
-          title: `Failed to ${activeKindRef.current === "sync" ? "sync" : "release"} ${versionName}`,
+          title: `Failed to ${startedAsDefault.current ? "sync" : "release"} ${versionName}`,
           description: failed.error || failed.description,
         });
         submittedJobIDs.current.clear();
-        activeKindRef.current = null;
-        setActiveKind(null);
         wasActive.current = false;
+        actionInFlight.current = false;
         onSettledRef.current?.();
         return;
       }
 
       if (wasActive.current) {
         wasActive.current = false;
-        const kind = activeKindRef.current;
-        const synced =
-          kind === "sync" || (kind === null && isDefaultRef.current);
+        actionInFlight.current = false;
         submittedJobIDs.current.clear();
-        activeKindRef.current = null;
-        setActiveKind(null);
         toastManager.add({
           type: "success",
-          title: synced
+          title: startedAsDefault.current
             ? `Version ${versionName} synced`
             : `Version ${versionName} is now the default`,
         });
@@ -113,9 +109,8 @@ export function useVersionRelease(
       // The release returned no jobs and none are active (e.g. everything was
       // already in flight and finished before the first fetch). Do not leave
       // the button stuck in "Releasing…" forever.
-      if (activeKindRef.current !== null) {
-        activeKindRef.current = null;
-        setActiveKind(null);
+      if (actionInFlight.current) {
+        actionInFlight.current = false;
         submittedJobIDs.current.clear();
         onSettledRef.current?.();
       }
@@ -126,7 +121,7 @@ export function useVersionRelease(
   // Poll only while a release is being submitted or its jobs are active. An
   // idle page fetches once and then stays quiet; a reload mid-release fetches
   // once, sees the active jobs, and resumes polling.
-  const shouldPoll = submitting !== null || activeJobs.length > 0;
+  const shouldPoll = submitting || activeJobs.length > 0;
   React.useEffect(() => {
     let cancelled = false;
     const tick = async () => {
@@ -145,53 +140,46 @@ export function useVersionRelease(
     };
   }, [versionName, fetchJobs, applyJobs, shouldPoll]);
 
-  const release = React.useCallback(
-    async (kind: VersionReleaseKind) => {
-      setSubmitting(kind);
-      try {
-        const response = await releaseVersion(versionName);
-        const jobs = response.data.jobs ?? [];
-        submittedJobIDs.current = new Set(jobs.map((job) => job.id));
-        failureNotified.current = false;
-        activeKindRef.current = kind;
-        setActiveKind(kind);
-        if (jobs.length > 0) {
-          wasActive.current = true;
-          setActiveJobs(jobs.filter(isActiveJob));
-        }
-        toastManager.add({
-          type: "success",
-          title:
-            kind === "sync"
-              ? `Sync started for ${versionName}`
-              : `Release started for ${versionName}`,
-          description:
-            "Rebuilding BLAST databases and promoting default views.",
-        });
-        // Pick up the enqueued jobs immediately; the poll takes over after.
-        const latest = await fetchJobs(versionName, RELEASE_JOB_TYPES);
-        applyJobs(latest.data);
-      } catch (err) {
-        toastManager.add({
-          type: "error",
-          title: `Failed to ${kind === "sync" ? "sync" : "release"} ${versionName}`,
-          description: err instanceof Error ? err.message : undefined,
-        });
-        activeKindRef.current = null;
-        setActiveKind(null);
-      } finally {
-        setSubmitting(null);
+  const release = React.useCallback(async () => {
+    startedAsDefault.current = isDefaultRef.current;
+    actionInFlight.current = true;
+    setSubmitting(true);
+    try {
+      const response = await releaseVersion(versionName);
+      const jobs = response.data.jobs ?? [];
+      submittedJobIDs.current = new Set(jobs.map((job) => job.id));
+      failureNotified.current = false;
+      if (jobs.length > 0) {
+        wasActive.current = true;
+        setActiveJobs(jobs.filter(isActiveJob));
       }
-    },
-    [versionName, releaseVersion, fetchJobs, applyJobs],
-  );
+      toastManager.add({
+        type: "success",
+        title: startedAsDefault.current
+          ? `Sync started for ${versionName}`
+          : `Release started for ${versionName}`,
+        description: "Rebuilding BLAST databases and promoting default views.",
+      });
+      // Pick up the enqueued jobs immediately; the poll takes over after.
+      const latest = await fetchJobs(versionName, RELEASE_JOB_TYPES);
+      applyJobs(latest.data);
+    } catch (err) {
+      toastManager.add({
+        type: "error",
+        title: `Failed to ${startedAsDefault.current ? "sync" : "release"} ${versionName}`,
+        description: err instanceof Error ? err.message : undefined,
+      });
+      actionInFlight.current = false;
+    } finally {
+      setSubmitting(false);
+    }
+  }, [versionName, releaseVersion, fetchJobs, applyJobs]);
 
   return {
     submitting,
     release,
     activeJobs,
-    activeKind,
     /** True while the POST is in flight or release jobs are still active. */
-    busyKind: submitting ?? activeKind,
+    busy: submitting || activeJobs.length > 0,
   };
 }

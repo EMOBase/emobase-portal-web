@@ -61,29 +61,13 @@ export default function VersionDetail({ versionName }: VersionDetailProps) {
   const versionData = data?.data;
   const assemblies = versionData?.assemblies ?? [];
 
-  const { submitting, release, activeJobs, activeKind } = useVersionRelease(
-    versionName,
-    {
-      isDefault: versionData?.isDefault,
-      onSettled: () => setRefreshKey((prev) => prev + 1),
-    },
-  );
+  const { release, busy } = useVersionRelease(versionName, {
+    isDefault: versionData?.isDefault,
+    onSettled: () => setRefreshKey((prev) => prev + 1),
+  });
 
-  // Release/sync is derived from the release job rows, not from the version
-  // PROCESSING status (uploads set that too). On reload activeKind is unknown,
-  // so fall back to whether this version is the default one.
-  const busyKind =
-    submitting ??
-    activeKind ??
-    (activeJobs.length > 0
-      ? versionData?.isDefault
-        ? "sync"
-        : "release"
-      : null);
-  const releaseInProgress = submitting !== null || activeJobs.length > 0;
-
-  function handleAction(kind: "release" | "sync") {
-    void release(kind);
+  function handleAction() {
+    void release();
   }
 
   async function handleUpdateAssembly(
@@ -192,18 +176,20 @@ export default function VersionDetail({ versionName }: VersionDetailProps) {
         <VersionActionButton
           status={versionData?.status}
           isDefault={versionData?.isDefault}
-          pending={busyKind}
-          onRelease={() => handleAction("release")}
-          onSync={() => handleAction("sync")}
+          busy={busy}
+          onRelease={handleAction}
+          onSync={handleAction}
         />
       </div>
 
-      {releaseInProgress ? (
+      {busy ? (
         <div className="mb-6 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
           <Loader2 className="size-4 shrink-0 animate-spin" />
           <span>
-            {busyKind === "sync" ? "Sync in progress" : "Release in progress"} —
-            rebuilding BLAST databases and promoting default views.
+            {versionData?.isDefault
+              ? "Sync in progress"
+              : "Release in progress"}{" "}
+            — rebuilding BLAST databases and promoting default views.
           </span>
         </div>
       ) : null}
