@@ -5,9 +5,15 @@ import AddJBrowseTrackButton from "./AddJBrowseTrackButton";
 import { JBrowseTrackBundleUpload } from "./JBrowseTrackBundleUpload";
 import { GffFileCard, JBrowseTrackFileCard, SynonymFileCard } from "./FileCard";
 import { BundleProcessingPanel } from "../_shared/BundleProcessingPanel";
-import { FileCard, type FileStatus } from "../_shared/FileCard";
+import { ErrorState, errorMessage } from "../_shared/ErrorState";
+import {
+  FileCard,
+  FileCardSkeleton,
+  type FileStatus,
+} from "../_shared/FileCard";
 import { POLL_INTERVAL_MS } from "../_shared/polling";
 import { useBundleUploads } from "../_shared/useBundleUploads";
+import { Skeleton } from "@/components/ui/skeleton";
 import genomicsService, {
   type FileDetail,
   type VersionDetailFiles,
@@ -91,10 +97,12 @@ export default function VersionAssemblyUpload({
   const [refreshToken, setRefreshToken] = React.useState(0);
   const refresh = React.useCallback(() => setRefreshToken((n) => n + 1), []);
 
-  const { data } = useAsyncData(
+  const { data, error, isInitialLoading } = useAsyncData(
     () => fetchAssemblyVersionDetail(versionName, assemblyId),
     [versionName, assemblyId, fetchAssemblyVersionDetail, refreshToken],
   );
+
+  const loadFailed = Boolean(error) && !data;
 
   // Keep the empty fallback stable so the hook's job list does not change
   // identity on every render before the first detail response arrives.
@@ -241,7 +249,7 @@ export default function VersionAssemblyUpload({
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-6xl space-y-8" aria-busy={isInitialLoading}>
       {/* Breadcrumb */}
       <nav className="flex items-center text-sm text-slate-400">
         <a href="/admin/versions" className="hover:text-slate-600">
@@ -255,201 +263,251 @@ export default function VersionAssemblyUpload({
           Version {versionName}
         </a>
         <ChevronRight className="mx-0.5 size-3.5" />
-        <span className="font-semibold text-slate-800">{assemblyName}</span>
+        {isInitialLoading ? (
+          <Skeleton className="h-4 w-32" />
+        ) : (
+          <span className="font-semibold text-slate-800">{assemblyName}</span>
+        )}
       </nav>
 
       {/* Page title */}
       <h1 className="font-display text-3xl font-bold tracking-tight text-slate-900">
-        {assemblyName}
+        {isInitialLoading ? (
+          <Skeleton className="h-9 w-72 max-w-full" />
+        ) : (
+          assemblyName
+        )}
       </h1>
 
-      {/* Main required files */}
-      <div className="grid gap-4">
-        {mainFiles.map((file) =>
-          file.name === "genomic.gff" ? (
-            <GffFileCard
-              key={file.name}
-              file={file}
-              versionName={versionName}
-              assemblyId={assemblyId}
-              onRefresh={refresh}
-            />
-          ) : (
-            <FileCard
-              key={file.name}
-              file={file}
-              versionName={versionName}
-              assemblyId={assemblyId}
-              onRefresh={refresh}
-            />
-          ),
-        )}
-      </div>
-
-      <hr className="border-slate-200" />
-
-      {/* JBrowse2 Track Files */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900">
-              JBrowse2 Track Files
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Visualisation tracks for the JBrowse2 genome browser.
-            </p>
-          </div>
-          <AddJBrowseTrackButton
-            onConfirm={handleAddTrack}
-            onBatchConfirm={handleAddBundle}
-          />
-        </div>
-
-        <div className="grid gap-4">
-          {/* In-progress uploads render first: the API lists files
-              newest-first, so a card keeps its position once it completes. */}
-          {jbrowseTrackUploads.map((item) => (
-            <JBrowseTrackFileCard
-              key={item.id}
-              file={item.file}
-              versionName={versionName}
-              assemblyId={assemblyId}
-              trackName={item.trackName}
-              category={item.category}
-              selectInDefaultSession={item.selectInDefaultSession}
-              textIndex={item.textIndex}
-              onComplete={() => {
-                setJBrowseTrackUploads((prev) =>
-                  prev.filter((u) => u.id !== item.id),
-                );
-                refresh();
-              }}
-            />
-          ))}
-
-          {jbrowseTrackFiles.map((track) => (
-            <FileCard
-              key={track.id}
-              file={track}
-              canDelete
-              onRefresh={refresh}
-              size="sm"
-            />
-          ))}
-
-          {jbrowseTrackFiles.length === 0 &&
-          jbrowseTrackUploads.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">
-              No JBrowse2 track files uploaded yet.
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      <hr className="border-slate-200" />
-
-      {/* Synonyms */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900">
-              Synonyms
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">Gene synonym files.</p>
-          </div>
-          <button
-            type="button"
-            className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            <Plus className="size-4" strokeWidth={2.5} />
-            Add Synonym File
-            <input
-              type="file"
-              accept=".gz,.gzip"
-              className="absolute inset-0 cursor-pointer opacity-0"
-              onChange={(e) => {
-                const selected = e.target.files?.[0];
-                if (selected) handleAddSynonym(selected);
-                e.target.value = "";
-              }}
-            />
-          </button>
-        </div>
-
-        <div className="grid gap-4">
-          {/* In-progress uploads render first, matching the newest-first order
-              the API returns once they complete. */}
-          {synonymUploads.map((item) => (
-            <SynonymFileCard
-              key={item.id}
-              file={item.file}
-              versionName={versionName}
-              assemblyId={assemblyId}
-              species={speciesCode}
-              onComplete={() => {
-                setSynonymUploads((prev) =>
-                  prev.filter((u) => u.id !== item.id),
-                );
-                refresh();
-              }}
-            />
-          ))}
-
-          {synonymFiles.map((file) => (
-            <FileCard
-              key={file.id}
-              file={file}
-              canDelete
-              onRefresh={refresh}
-              size="sm"
-            />
-          ))}
-
-          {synonymFiles.length === 0 && synonymUploads.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">
-              No synonym files uploaded yet.
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Hidden tus uploaders. Bundle archives never render an inline
-          FileCard: from the first byte to extraction they belong to the
-          floating panel. */}
-      {bundleUploads.map((upload) => (
-        <JBrowseTrackBundleUpload
-          key={`${upload.id}-${upload.attempt}`}
-          file={upload.file}
-          versionName={versionName}
-          assemblyId={assemblyId}
-          resume={upload.attempt > 0}
-          onProgress={(progress) => updateBundleUpload(upload.id, { progress })}
-          onUploaded={(fileId) => {
-            updateBundleUpload(upload.id, {
-              fileId,
-              status: "UPLOADED",
-              progress: 100,
-            });
-            refresh();
-          }}
-          onFailed={(error) =>
-            updateBundleUpload(upload.id, { status: "FAILED", error })
-          }
+      {loadFailed ? (
+        <ErrorState
+          message={errorMessage(
+            error,
+            "The assembly details could not be loaded.",
+          )}
+          onRetry={refresh}
         />
-      ))}
+      ) : (
+        <>
+          {/* Main required files */}
+          <div className="grid gap-4">
+            {isInitialLoading
+              ? Array.from(
+                  { length: Object.keys(MAIN_FILE_CONFIGS).length },
+                  (_, index) => <FileCardSkeleton key={`skeleton-${index}`} />,
+                )
+              : mainFiles.map((file) =>
+                  file.name === "genomic.gff" ? (
+                    <GffFileCard
+                      key={file.name}
+                      file={file}
+                      versionName={versionName}
+                      assemblyId={assemblyId}
+                      onRefresh={refresh}
+                    />
+                  ) : (
+                    <FileCard
+                      key={file.name}
+                      file={file}
+                      versionName={versionName}
+                      assemblyId={assemblyId}
+                      onRefresh={refresh}
+                    />
+                  ),
+                )}
+          </div>
 
-      <BundleProcessingPanel
-        jobs={bundleJobs}
-        uploads={pendingBundleUploads.map((upload) => ({
-          id: upload.id,
-          name: upload.file.name,
-          progress: upload.progress,
-          status: upload.status,
-          error: upload.error,
-        }))}
-        onDismissUpload={dismissBundleUpload}
-        onRetryUpload={retryBundleUpload}
-      />
+          <hr className="border-slate-200" />
+
+          {/* JBrowse2 Track Files */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900">
+                  JBrowse2 Track Files
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Visualisation tracks for the JBrowse2 genome browser.
+                </p>
+              </div>
+              <AddJBrowseTrackButton
+                disabled={isInitialLoading}
+                onConfirm={handleAddTrack}
+                onBatchConfirm={handleAddBundle}
+              />
+            </div>
+
+            <div className="grid gap-4">
+              {isInitialLoading ? (
+                <>
+                  <FileCardSkeleton size="sm" />
+                  <FileCardSkeleton size="sm" />
+                </>
+              ) : (
+                <>
+                  {/* In-progress uploads render first: the API lists files
+                      newest-first, so a card keeps its position once it completes. */}
+                  {jbrowseTrackUploads.map((item) => (
+                    <JBrowseTrackFileCard
+                      key={item.id}
+                      file={item.file}
+                      versionName={versionName}
+                      assemblyId={assemblyId}
+                      trackName={item.trackName}
+                      category={item.category}
+                      selectInDefaultSession={item.selectInDefaultSession}
+                      textIndex={item.textIndex}
+                      onComplete={() => {
+                        setJBrowseTrackUploads((prev) =>
+                          prev.filter((u) => u.id !== item.id),
+                        );
+                        refresh();
+                      }}
+                    />
+                  ))}
+
+                  {jbrowseTrackFiles.map((track) => (
+                    <FileCard
+                      key={track.id}
+                      file={track}
+                      canDelete
+                      onRefresh={refresh}
+                      size="sm"
+                    />
+                  ))}
+
+                  {jbrowseTrackFiles.length === 0 &&
+                  jbrowseTrackUploads.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-slate-400">
+                      No JBrowse2 track files uploaded yet.
+                    </p>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </div>
+
+          <hr className="border-slate-200" />
+
+          {/* Synonyms */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900">
+                  Synonyms
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Gene synonym files.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isInitialLoading}
+                className="relative inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:pointer-events-none disabled:opacity-50"
+              >
+                <Plus className="size-4" strokeWidth={2.5} />
+                Add Synonym File
+                <input
+                  type="file"
+                  accept=".gz,.gzip"
+                  disabled={isInitialLoading}
+                  className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
+                  onChange={(e) => {
+                    const selected = e.target.files?.[0];
+                    if (selected) handleAddSynonym(selected);
+                    e.target.value = "";
+                  }}
+                />
+              </button>
+            </div>
+
+            <div className="grid gap-4">
+              {isInitialLoading ? (
+                <>
+                  <FileCardSkeleton size="sm" />
+                  <FileCardSkeleton size="sm" />
+                </>
+              ) : (
+                <>
+                  {/* In-progress uploads render first, matching the newest-first
+                      order the API returns once they complete. */}
+                  {synonymUploads.map((item) => (
+                    <SynonymFileCard
+                      key={item.id}
+                      file={item.file}
+                      versionName={versionName}
+                      assemblyId={assemblyId}
+                      species={speciesCode}
+                      onComplete={() => {
+                        setSynonymUploads((prev) =>
+                          prev.filter((u) => u.id !== item.id),
+                        );
+                        refresh();
+                      }}
+                    />
+                  ))}
+
+                  {synonymFiles.map((file) => (
+                    <FileCard
+                      key={file.id}
+                      file={file}
+                      canDelete
+                      onRefresh={refresh}
+                      size="sm"
+                    />
+                  ))}
+
+                  {synonymFiles.length === 0 && synonymUploads.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-slate-400">
+                      No synonym files uploaded yet.
+                    </p>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Hidden tus uploaders. Bundle archives never render an inline
+              FileCard: from the first byte to extraction they belong to the
+              floating panel. */}
+          {bundleUploads.map((upload) => (
+            <JBrowseTrackBundleUpload
+              key={`${upload.id}-${upload.attempt}`}
+              file={upload.file}
+              versionName={versionName}
+              assemblyId={assemblyId}
+              resume={upload.attempt > 0}
+              onProgress={(progress) =>
+                updateBundleUpload(upload.id, { progress })
+              }
+              onUploaded={(fileId) => {
+                updateBundleUpload(upload.id, {
+                  fileId,
+                  status: "UPLOADED",
+                  progress: 100,
+                });
+                refresh();
+              }}
+              onFailed={(error) =>
+                updateBundleUpload(upload.id, { status: "FAILED", error })
+              }
+            />
+          ))}
+
+          <BundleProcessingPanel
+            jobs={bundleJobs}
+            uploads={pendingBundleUploads.map((upload) => ({
+              id: upload.id,
+              name: upload.file.name,
+              progress: upload.progress,
+              status: upload.status,
+              error: upload.error,
+            }))}
+            onDismissUpload={dismissBundleUpload}
+            onRetryUpload={retryBundleUpload}
+          />
+        </>
+      )}
     </div>
   );
 }

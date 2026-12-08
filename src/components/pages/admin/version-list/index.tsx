@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Tooltip } from "@base-ui/react/tooltip";
-import { Download, History, Trash2, CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Download, History, Loader2, Trash2 } from "lucide-react";
 
 import CreateVersionButton from "./CreateVersionButton";
 import { POLL_INTERVAL_MS } from "../_shared/polling";
@@ -8,6 +8,7 @@ import { cn } from "@/utils/classname";
 import { formatDate } from "./utils";
 import { formatBytes } from "@/utils/format";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { toastManager } from "@/components/ui/toaster";
 import genomicsService, { type VersionItem } from "@/utils/services/genomics";
 import { versionDownloadUrl } from "@/utils/url";
@@ -71,6 +72,31 @@ function StatusBadge({
   );
 }
 
+function VersionRowSkeleton() {
+  return (
+    <tr aria-hidden="true">
+      <td className="px-6 py-4">
+        <Skeleton className="h-4 w-32 max-w-full" />
+      </td>
+      <td className="px-6 py-4">
+        <Skeleton className="h-5 w-20 rounded-sm" />
+      </td>
+      <td className="px-6 py-4">
+        <Skeleton className="h-4 w-24" />
+      </td>
+      <td className="px-6 py-4">
+        <Skeleton className="h-4 w-16" />
+      </td>
+      <td className="px-6 py-4">
+        <div className="flex justify-end gap-1">
+          <Skeleton className="size-8 rounded-lg" />
+          <Skeleton className="size-8 rounded-lg" />
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 export default function VersionsManager() {
   const { fetchVersions, createVersion, deleteVersion, releaseVersion } =
     useService(genomicsService);
@@ -78,7 +104,7 @@ export default function VersionsManager() {
   const [refreshKey, setRefreshKey] = React.useState(0);
   const [pendingName, setPendingName] = React.useState<string | null>(null);
 
-  const { data, loading, error } = useAsyncData(
+  const { data, error, isInitialLoading, isRefreshing } = useAsyncData(
     () => fetchVersions({ page: 1, pageSize: PAGE_SIZE }),
     [refreshKey, fetchVersions],
   );
@@ -130,7 +156,7 @@ export default function VersionsManager() {
   }, [anyProcessing]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-6xl space-y-8" aria-busy={isInitialLoading}>
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -169,8 +195,11 @@ export default function VersionsManager() {
               Version History
             </h2>
           </div>
-          {!loading && !error && (
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          {!isInitialLoading && !error && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              {isRefreshing ? (
+                <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+              ) : null}
               Showing {versions.length} of {total}
             </span>
           )}
@@ -204,15 +233,10 @@ export default function VersionsManager() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-6 py-12 text-center text-sm text-slate-400"
-                  >
-                    Loading versions...
-                  </td>
-                </tr>
+              {isInitialLoading ? (
+                Array.from({ length: 5 }, (_, index) => (
+                  <VersionRowSkeleton key={`skeleton-${index}`} />
+                ))
               ) : versions.length > 0 ? (
                 versions.map((version) => (
                   <tr

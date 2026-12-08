@@ -8,6 +8,8 @@ import AddOrthologyButton, {
 import { OrthologyFileCard } from "./OrthologyFileCard";
 import { OrthologyBundleUpload } from "./OrthologyBundleUpload";
 import { BundleProcessingPanel } from "../_shared/BundleProcessingPanel";
+import { ErrorState, errorMessage } from "../_shared/ErrorState";
+import { FileCardSkeleton } from "../_shared/FileCard";
 import { POLL_INTERVAL_MS } from "../_shared/polling";
 import { useBundleUploads } from "../_shared/useBundleUploads";
 import {
@@ -73,12 +75,13 @@ export default function VersionOrthology({
   const [refreshToken, setRefreshToken] = React.useState(0);
   const refresh = React.useCallback(() => setRefreshToken((n) => n + 1), []);
 
-  const { data } = useAsyncData(
+  const { data, error, isInitialLoading } = useAsyncData(
     () => fetchVersionDetail(versionName),
     [versionName, fetchVersionDetail, refreshToken],
   );
 
   const versionStatus = data?.data.status;
+  const loadFailed = Boolean(error) && !data;
 
   // Keep the empty fallback stable so the hook's job list does not change
   // identity on every render before the first detail response arrives.
@@ -139,7 +142,10 @@ export default function VersionOrthology({
   // is not page content. The empty state therefore only considers the
   // orthology.tsv list and inline single-file uploads.
   const showEmptyState =
-    orthologyFiles.length === 0 && singleUploads.length === 0;
+    !isInitialLoading &&
+    !loadFailed &&
+    orthologyFiles.length === 0 &&
+    singleUploads.length === 0;
 
   function handleAdd(file: File, order: number, algorithm: string) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -160,7 +166,7 @@ export default function VersionOrthology({
   }, [needsPolling, refresh]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-6xl space-y-8" aria-busy={isInitialLoading}>
       {/* Breadcrumb */}
       <nav className="flex items-center text-sm text-slate-400">
         <a href="/admin/versions" className="hover:text-slate-600">
@@ -189,6 +195,7 @@ export default function VersionOrthology({
           </p>
         </div>
         <AddOrthologyButton
+          disabled={isInitialLoading || loadFailed}
           onConfirm={handleAdd}
           onBatchConfirm={handleAddBundle}
         />
@@ -196,49 +203,66 @@ export default function VersionOrthology({
 
       {/* Files */}
       <div className="grid gap-4">
-        {/* In-progress uploads render first, matching the newest-first order
-            the API returns once they complete. */}
-        {singleUploads.map((item) => (
-          <OrthologyFileCard
-            key={item.id}
-            file={item.file}
-            versionName={versionName}
-            order={item.order}
-            algorithm={item.algorithm}
-            onComplete={() => {
-              setSingleUploads((prev) =>
-                prev.filter((upload) => upload.id !== item.id),
-              );
-              refresh();
-            }}
+        {loadFailed ? (
+          <ErrorState
+            message={errorMessage(
+              error,
+              "The orthology data could not be loaded.",
+            )}
+            onRetry={refresh}
           />
-        ))}
+        ) : isInitialLoading ? (
+          <>
+            <FileCardSkeleton size="sm" />
+            <FileCardSkeleton size="sm" />
+          </>
+        ) : (
+          <>
+            {/* In-progress uploads render first, matching the newest-first
+                order the API returns once they complete. */}
+            {singleUploads.map((item) => (
+              <OrthologyFileCard
+                key={item.id}
+                file={item.file}
+                versionName={versionName}
+                order={item.order}
+                algorithm={item.algorithm}
+                onComplete={() => {
+                  setSingleUploads((prev) =>
+                    prev.filter((upload) => upload.id !== item.id),
+                  );
+                  refresh();
+                }}
+              />
+            ))}
 
-        {orthologyFiles.map((file) => (
-          <FileCard
-            key={file.id}
-            file={file}
-            canDelete
-            onRefresh={refresh}
-            size="sm"
-          />
-        ))}
+            {orthologyFiles.map((file) => (
+              <FileCard
+                key={file.id}
+                file={file}
+                canDelete
+                onRefresh={refresh}
+                size="sm"
+              />
+            ))}
 
-        {showEmptyState ? (
-          <div className="flex flex-col items-center justify-center py-16 border-2 border-dashed border-slate-200 rounded-lg bg-slate-50/50">
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">
-              No orthology datasets yet
-            </h3>
-            <p className="text-sm text-slate-500 mb-6 text-center max-w-md">
-              Upload orthology mapping data for this version. You can add a
-              single dataset or a batch of datasets.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <AddSingleOrthologyButton onConfirm={handleAdd} />
-              <AddBatchOrthologyButton onConfirm={handleAddBundle} />
-            </div>
-          </div>
-        ) : null}
+            {showEmptyState ? (
+              <div className="flex flex-col items-center justify-center py-16 border-2 border-dashed border-slate-200 rounded-lg bg-slate-50/50">
+                <h3 className="text-lg font-semibold text-slate-900 mb-2">
+                  No orthology datasets yet
+                </h3>
+                <p className="text-sm text-slate-500 mb-6 text-center max-w-md">
+                  Upload orthology mapping data for this version. You can add a
+                  single dataset or a batch of datasets.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <AddSingleOrthologyButton onConfirm={handleAdd} />
+                  <AddBatchOrthologyButton onConfirm={handleAddBundle} />
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
 
       {/* Hidden tus uploaders. Bundle archives never render an inline
