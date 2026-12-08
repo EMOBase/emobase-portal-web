@@ -16,11 +16,15 @@ export function BundleProcessingPanel({
   jobs,
   uploads = [],
   onDismissUpload,
+  onRetryUpload,
   preview = false,
 }: {
   jobs: BundleJob[];
   uploads?: BundleUploadItem[];
   onDismissUpload?: (uploadId: string) => void;
+  /** Retry a failed client-side upload. It resumes the TUS upload when the
+      server still has the partial file. */
+  onRetryUpload?: (uploadId: string) => void;
   /** Static showcase mode (Storybook): every row shape is rendered at once -
       failures are not hidden by the witness rule, a job that is already
       DONE shows up as a completed row, and the failed rows do not remove
@@ -217,6 +221,7 @@ export function BundleProcessingPanel({
           status: job.status,
           error: job.error ?? undefined,
           description: job.description,
+          progress: job.progress,
         },
   );
   // Splice finishing rows back at the position they occupied in the last
@@ -262,6 +267,7 @@ export function BundleProcessingPanel({
             onRelease={release}
             onTouch={touch}
             onDismiss={onDismissUpload}
+            onRetry={() => onRetryUpload?.(upload.id)}
           />
         ))}
 

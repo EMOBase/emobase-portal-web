@@ -95,6 +95,7 @@ export default function VersionOrthology({
     pendingUploads: pendingBundleUploads,
     addBundle: handleAddBundle,
     updateBundle: updateBundleUpload,
+    retryUpload: retryBundleUpload,
     dismissUpload: dismissBundleUpload,
   } = useBundleUploads({
     bundleFiles,
@@ -244,9 +245,10 @@ export default function VersionOrthology({
           floating panel. */}
       {bundleUploads.map((upload) => (
         <OrthologyBundleUpload
-          key={upload.id}
+          key={`${upload.id}-${upload.attempt}`}
           file={upload.file}
           versionName={versionName}
+          resume={upload.attempt > 0}
           onProgress={(progress) => updateBundleUpload(upload.id, { progress })}
           onUploaded={(fileId) => {
             updateBundleUpload(upload.id, {
@@ -272,6 +274,7 @@ export default function VersionOrthology({
           error: upload.error,
         }))}
         onDismissUpload={dismissBundleUpload}
+        onRetryUpload={retryBundleUpload}
       />
     </div>
   );

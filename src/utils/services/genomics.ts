@@ -65,12 +65,28 @@ type CreateAssemblyVersionResponse = {
   requestId: string;
 };
 
+export type JobProgress = {
+  /** Human-readable stage, e.g. "extracting" (job-type specific). */
+  phase?: string;
+  /** 0-100, authoritative when present. */
+  percent?: number;
+  current?: number;
+  total?: number;
+  /** "files", "bytes", "steps", ... */
+  unit?: string;
+  /** Server-written label; fall back to the job description. */
+  message?: string;
+  /** Type-specific extras, e.g. { file: "..." }; generic UI ignores them. */
+  details?: Record<string, unknown>;
+};
+
 export type FileJobSummary = {
   id: number;
   type: string;
   description: string;
   status: "PENDING" | "RUNNING" | "DONE" | "FAILED";
   payload: any;
+  progress?: JobProgress;
   error?: string | null;
 };
 

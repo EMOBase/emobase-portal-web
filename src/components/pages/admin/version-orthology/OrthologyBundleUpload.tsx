@@ -14,12 +14,16 @@ function uploadIdFromUrl(url?: string) {
 export const OrthologyBundleUpload = ({
   file,
   versionName,
+  resume = false,
   onProgress,
   onUploaded,
   onFailed,
 }: {
   file: File;
   versionName: string;
+  /** Retry: let tus resume the previous upload for this file, if the server
+      still has it, instead of sending every byte again. */
+  resume?: boolean;
   onProgress: (progress: number) => void;
   onUploaded: (fileId: string | null) => void;
   onFailed: (error: string) => void;
@@ -31,6 +35,7 @@ export const OrthologyBundleUpload = ({
       file,
       version: versionName,
       fileType: "orthology.bundle",
+      shouldResume: resume,
       onProgress: (percentage) => {
         if (!cancelled) onProgress(Math.round(percentage));
       },

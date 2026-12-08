@@ -13,6 +13,9 @@ export type BundleUploadState = {
   status: "UPLOADING" | "UPLOADED" | "FAILED";
   error?: string;
   fileId?: string | null;
+  /** 0 for the first attempt; each retry remounts the uploader (so it starts
+      a fresh tus upload) and switches it to resume the previous one. */
+  attempt: number;
 };
 
 /**
@@ -43,6 +46,12 @@ export function useBundleUploads({
             description: job.description,
             status: job.status,
             payload: job.payload,
+            // Option A publishes progress inside the payload; a future
+            // top-level field is read first so both shapes work.
+            progress:
+              job.progress ??
+              (job.payload as { progress?: BundleJob["progress"] } | null)
+                ?.progress,
             error: job.error,
           })),
       ),
@@ -69,8 +78,29 @@ export function useBundleUploads({
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setBundleUploads((prev) => [
       ...prev,
-      { id, file, progress: 0, status: "UPLOADING" },
+      { id, file, progress: 0, status: "UPLOADING", attempt: 0 },
     ]);
+  }, []);
+
+  // A failed upload is usually the network, not the file: reset it to
+  // UPLOADING and bump the attempt so the page remounts the hidden uploader.
+  // The uploader resumes the previous tus upload by fingerprint when it can,
+  // so a mostly-uploaded archive does not start from zero.
+  const retryUpload = React.useCallback((uploadId: string) => {
+    setBundleUploads((prev) =>
+      prev.map((upload) =>
+        upload.id === uploadId && upload.status === "FAILED"
+          ? {
+              ...upload,
+              status: "UPLOADING",
+              progress: 0,
+              error: undefined,
+              fileId: undefined,
+              attempt: upload.attempt + 1,
+            }
+          : upload,
+      ),
+    );
   }, []);
 
   const updateBundle = React.useCallback(
@@ -135,6 +165,7 @@ export function useBundleUploads({
     pendingUploads,
     addBundle,
     updateBundle,
+    retryUpload,
     dismissUpload,
   };
 }

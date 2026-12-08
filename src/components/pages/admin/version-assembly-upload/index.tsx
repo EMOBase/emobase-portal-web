@@ -111,6 +111,7 @@ export default function VersionAssemblyUpload({
     pendingUploads: pendingBundleUploads,
     addBundle: handleAddBundle,
     updateBundle: updateBundleUpload,
+    retryUpload: retryBundleUpload,
     dismissUpload: dismissBundleUpload,
   } = useBundleUploads({
     bundleFiles,
@@ -416,10 +417,11 @@ export default function VersionAssemblyUpload({
           floating panel. */}
       {bundleUploads.map((upload) => (
         <JBrowseTrackBundleUpload
-          key={upload.id}
+          key={`${upload.id}-${upload.attempt}`}
           file={upload.file}
           versionName={versionName}
           assemblyId={assemblyId}
+          resume={upload.attempt > 0}
           onProgress={(progress) => updateBundleUpload(upload.id, { progress })}
           onUploaded={(fileId) => {
             updateBundleUpload(upload.id, {
@@ -445,6 +447,7 @@ export default function VersionAssemblyUpload({
           error: upload.error,
         }))}
         onDismissUpload={dismissBundleUpload}
+        onRetryUpload={retryBundleUpload}
       />
     </div>
   );
