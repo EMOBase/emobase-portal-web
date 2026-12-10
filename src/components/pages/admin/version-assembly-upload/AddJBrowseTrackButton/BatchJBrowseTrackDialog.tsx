@@ -1,8 +1,16 @@
 import * as React from "react";
-import { Dialog } from "@base-ui/react/dialog";
-import { CloudUpload, X } from "lucide-react";
+import { CloudUpload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { FileInput } from "@/components/ui/file-input";
 import { useForm } from "@/hooks/useForm";
@@ -96,28 +104,18 @@ export function BatchJBrowseTrackDialog({
   }
 
   return (
-    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-slate-900/40" />
-        <Dialog.Popup
-          ref={form.formRef}
-          className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-full max-w-4xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-8 shadow-lg outline-none"
-        >
-          <Dialog.Close className="absolute right-6 top-6 rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600">
-            <X className="size-5" />
-            <span className="sr-only">Close</span>
-          </Dialog.Close>
-
-          <Dialog.Title className="font-display text-2xl font-bold text-slate-900">
-            Batch upload Track
-          </Dialog.Title>
-
-          <Dialog.Description className="mt-2 text-sm leading-relaxed text-slate-500">
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent ref={form.formRef} className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>Batch upload Track</DialogTitle>
+          <DialogDescription>
             Upload one bundle archive (.zip or .tar.gz) that contains multiple
             JBrowse2 tracks for this assembly, along with a manifest.csv that
             maps each track file to its metadata.
-          </Dialog.Description>
+          </DialogDescription>
+        </DialogHeader>
 
+        <DialogBody>
           <BundleRecipe
             onDownloadTemplate={handleDownloadTemplate}
             downloadingTemplate={downloadingTemplate}
@@ -134,10 +132,12 @@ export function BatchJBrowseTrackDialog({
           {form.formError ? (
             <p className="mt-4 text-sm text-destructive">{form.formError}</p>
           ) : null}
+        </DialogBody>
 
-          {/* The archive picker and the actions share one row: in a dialog this
-              wide the file input does not need a row of its own. */}
-          <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-t border-slate-100 pt-6">
+        {/* The archive picker and the actions share one row: in a dialog this
+            wide the file input does not need a row of its own. */}
+        <DialogFooter>
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-[16rem] flex-1">
               <Field
                 label="Bundle Archive"
@@ -176,8 +176,8 @@ export function BatchJBrowseTrackDialog({
               {form.errors.bundle}
             </p>
           ) : null}
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

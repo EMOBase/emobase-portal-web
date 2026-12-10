@@ -56,7 +56,7 @@ export function BundleRecipe({
   columns: BundleRecipeColumn[];
 }) {
   return (
-    <ol className="mt-6 space-y-3">
+    <ol className="space-y-3">
       <Step n={1} title="Get the manifest template">
         <button
           type="button"
