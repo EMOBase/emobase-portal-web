@@ -26,7 +26,7 @@ const statusStyles: Record<VersionItem["status"], string> = {
 const PAGE_SIZE = 100;
 
 const DEFAULT_VERSION_HINT =
-  "The default version is the live release: it is what visitors see first in search and the genome browser, and the only one available in BLAST. Earlier versions remain available to browse.";
+  "The default version is the live release: it is what visitors see first across all EMOBase sites. Earlier versions remain available to browse.";
 
 function TooltipPopup({
   label,
