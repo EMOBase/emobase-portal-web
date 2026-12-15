@@ -45,14 +45,19 @@ export default function HomePage({
     <main className="flex-grow">
       {/* Hero Section */}
       <div className="max-w-4xl mx-auto px-4 pt-20 pb-16 text-center">
-        <h1 className="text-4xl md:text-5xl font-display font-bold tracking-tight mb-5">
-          <span className="text-[2.2rem] md:text-[2.9rem] text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-500/80 tracking-tighter">
-            <span className="text-4xl md:text-5xl">E</span>merging{" "}
-            <span className="text-4xl md:text-5xl">M</span>odel{" "}
-            <span className="text-4xl md:text-5xl">O</span>rganism
+        <h1 className="font-display mb-6">
+          <span className="block text-5xl md:text-6xl font-bold tracking-tight text-slate-700">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-500/80">
+              EMO
+            </span>
+            Base
           </span>
-          <br />
-          <span className="text-slate-700">Database</span>
+          <span className="mt-2 block text-[0.7rem] md:text-xs font-bold uppercase tracking-[0.22em]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-600">
+              Emerging Model Organism
+            </span>{" "}
+            <span className="text-slate-700">Database</span>
+          </span>
         </h1>
         <p className="max-w-2xl text-slate-500 mx-auto mb-10 leading-relaxed">
           A centralized repository for specific model organism genome
