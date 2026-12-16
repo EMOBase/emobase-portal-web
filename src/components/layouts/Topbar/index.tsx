@@ -4,6 +4,7 @@ import { Search, X } from "lucide-react";
 import AvatarMenu from "@/components/layouts/Topbar/AvatarMenu";
 import SearchBox from "@/components/common/SearchBox";
 import VersionSelector from "@/components/layouts/Topbar/VersionSelector";
+import ChristmasHat from "@/components/common/ChristmasHat";
 
 const homeHref = () => {
   if (typeof window === "undefined") return "/";
@@ -50,12 +51,13 @@ export default function Topbar({
         <div className="flex items-center gap-3 shrink-0">
           <a
             href={homeHref()}
-            className="font-display font-bold text-[1.35rem] tracking-tight text-slate-700"
+            className="relative font-display font-bold text-[1.35rem] tracking-tight text-slate-700"
           >
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-blue-500/80">
               EMO
             </span>
             Base
+            <ChristmasHat className="pointer-events-none absolute left-[0.11em] top-0 z-10 size-[0.9em] -translate-x-1/2 -translate-y-[25%] -rotate-[13deg] -scale-x-100 select-none drop-shadow-sm" />
           </a>
 
           {showVersionSelector ? <VersionSelector /> : null}
