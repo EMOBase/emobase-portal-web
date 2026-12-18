@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { CloudUpload, Trash2 } from "lucide-react";
+import { CloudUpload, GripVertical, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/utils/classname";
 import { formatBytes } from "@/utils/format";
 
 export type BatchTrackDropConfirmRow = {
@@ -58,6 +59,44 @@ export function BatchTrackDropDialog({
     })),
   );
   const [errors, setErrors] = React.useState<Record<string, RowErrors>>({});
+  const [draggedId, setDraggedId] = React.useState<string | null>(null);
+  const [dropTarget, setDropTarget] = React.useState<{
+    id: string;
+    position: "before" | "after";
+  } | null>(null);
+  const rowRefs = React.useRef(new Map<string, HTMLTableRowElement>());
+
+  function moveRow(
+    sourceId: string,
+    targetId: string,
+    position: "before" | "after",
+  ) {
+    if (sourceId === targetId) return;
+    setRows((prev) => {
+      const dragged = prev.find((row) => row.id === sourceId);
+      if (!dragged) return prev;
+      const remaining = prev.filter((row) => row.id !== sourceId);
+      const targetIndex = remaining.findIndex((row) => row.id === targetId);
+      if (targetIndex === -1) return prev;
+      const insertIndex = position === "before" ? targetIndex : targetIndex + 1;
+      const next = [...remaining];
+      next.splice(insertIndex, 0, dragged);
+      return next;
+    });
+  }
+
+  function moveRowBy(id: string, delta: -1 | 1) {
+    setRows((prev) => {
+      const index = prev.findIndex((row) => row.id === id);
+      if (index === -1) return prev;
+      const nextIndex = index + delta;
+      if (nextIndex < 0 || nextIndex >= prev.length) return prev;
+      const next = [...prev];
+      const [row] = next.splice(index, 1);
+      next.splice(nextIndex, 0, row);
+      return next;
+    });
+  }
 
   function updateRow(id: string, patch: Partial<Row>) {
     setRows((prev) =>
@@ -119,8 +158,8 @@ export function BatchTrackDropDialog({
         <DialogHeader>
           <DialogTitle>Add JBrowse2 Tracks</DialogTitle>
           <DialogDescription>
-            Fill in the metadata for each dropped track file. Each file is
-            uploaded as a separate track.
+            Fill in the metadata for each dropped track file. Drag rows to set
+            their order; each file is uploaded as a separate track.
           </DialogDescription>
         </DialogHeader>
 
@@ -129,6 +168,9 @@ export function BatchTrackDropDialog({
             <table className="w-full min-w-[48rem] text-left text-sm">
               <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
+                  <th scope="col" className="w-8 px-2 py-2.5">
+                    <span className="sr-only">Reorder</span>
+                  </th>
                   <th scope="col" className="px-3 py-2.5">
                     File
                   </th>
@@ -155,8 +197,103 @@ export function BatchTrackDropDialog({
                   const nameId = `batch-track-name-${row.id}`;
                   const categoryId = `batch-track-category-${row.id}`;
                   const errorId = `${nameId}-error`;
+                  const isDragging = draggedId === row.id;
+                  const targetPosition =
+                    dropTarget?.id === row.id ? dropTarget.position : null;
                   return (
-                    <tr key={row.id} className="align-top">
+                    <tr
+                      key={row.id}
+                      ref={(element) => {
+                        if (element) rowRefs.current.set(row.id, element);
+                        else rowRefs.current.delete(row.id);
+                      }}
+                      onDragOver={(event) => {
+                        if (!draggedId || draggedId === row.id) return;
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        const position =
+                          event.clientY < rect.top + rect.height / 2
+                            ? "before"
+                            : "after";
+                        setDropTarget((prev) =>
+                          prev?.id === row.id && prev.position === position
+                            ? prev
+                            : { id: row.id, position },
+                        );
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        const position =
+                          event.clientY < rect.top + rect.height / 2
+                            ? "before"
+                            : "after";
+                        const sourceId =
+                          draggedId ??
+                          event.dataTransfer.getData("text/plain");
+                        if (sourceId) {
+                          moveRow(sourceId, row.id, position);
+                        }
+                        setDraggedId(null);
+                        setDropTarget(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedId(null);
+                        setDropTarget(null);
+                      }}
+                      className={cn(
+                        "align-top",
+                        isDragging && "opacity-50",
+                        targetPosition === "before" &&
+                          "[&>td]:shadow-[inset_0_2px_0_0_#3b82f6]",
+                        targetPosition === "after" &&
+                          "[&>td]:shadow-[inset_0_-2px_0_0_#3b82f6]",
+                      )}
+                    >
+                      <td className="w-8 px-2 py-3">
+                        <div className="flex h-10 items-center justify-center">
+                          <span
+                            draggable
+                            role="button"
+                            tabIndex={0}
+                            title="Drag to reorder (or press ↑ / ↓)"
+                            aria-label={`Reorder ${row.file.name}`}
+                            onDragStart={(event) => {
+                              event.dataTransfer.effectAllowed = "move";
+                              event.dataTransfer.setData(
+                                "text/plain",
+                                row.id,
+                              );
+                              const rowElement = rowRefs.current.get(row.id);
+                              if (rowElement) {
+                                event.dataTransfer.setDragImage(
+                                  rowElement,
+                                  16,
+                                  16,
+                                );
+                              }
+                              setDraggedId(row.id);
+                            }}
+                            onDragEnd={() => {
+                              setDraggedId(null);
+                              setDropTarget(null);
+                            }}
+                            onKeyDown={(event) => {
+                              if (event.key === "ArrowUp") {
+                                event.preventDefault();
+                                moveRowBy(row.id, -1);
+                              } else if (event.key === "ArrowDown") {
+                                event.preventDefault();
+                                moveRowBy(row.id, 1);
+                              }
+                            }}
+                            className="cursor-grab text-slate-300 outline-none select-none hover:text-slate-500 focus-visible:text-blue-600 active:cursor-grabbing"
+                          >
+                            <GripVertical className="size-4" />
+                          </span>
+                        </div>
+                      </td>
                       <td className="max-w-[15rem] px-3 py-3">
                         <p
                           className="truncate font-medium text-slate-800"
