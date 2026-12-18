@@ -2,6 +2,7 @@ import * as React from "react";
 import { ChevronRight, Plus } from "lucide-react";
 
 import AddJBrowseTrackButton, {
+  BatchTrackDropDialog,
   SingleJBrowseTrackDialog,
 } from "./AddJBrowseTrackButton";
 import { JBrowseTrackBundleUpload } from "./JBrowseTrackBundleUpload";
@@ -241,7 +242,12 @@ export default function VersionAssemblyUpload({
   const [droppedTrackFile, setDroppedTrackFile] = React.useState<File | null>(
     null,
   );
+  const [pendingTrackFiles, setPendingTrackFiles] = React.useState<
+    File[] | null
+  >(null);
 
+  // Track uploads are queued and run one at a time, in the order they were
+  // dropped/confirmed, so the backend creates their jobs in that same order.
   function handleAddTrack(
     file: File,
     trackName: string,
@@ -251,8 +257,8 @@ export default function VersionAssemblyUpload({
   ) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setJBrowseTrackUploads((prev) => [
-      { id, file, trackName, category, selectInDefaultSession, textIndex },
       ...prev,
+      { id, file, trackName, category, selectInDefaultSession, textIndex },
     ]);
   }
 
@@ -267,9 +273,14 @@ export default function VersionAssemblyUpload({
         files.forEach((file) => handleAddBundle(file));
         return;
       }
+      if (files.every(isGzipFile)) {
+        setPendingTrackFiles(files);
+        return;
+      }
       toastManager.add({
         type: "error",
-        title: "Use a bundle archive to upload multiple track files",
+        title:
+          "Drop either bundle archives (.zip/.tar.gz) or gzipped track files (.gz/.gzip), not a mix",
       });
       return;
     }
@@ -319,6 +330,7 @@ export default function VersionAssemblyUpload({
   const visibleSynonymFiles = synonymFiles.filter(
     (file) => !(file.status === "PAUSED" && pendingSynonymNames.has(file.name)),
   );
+  const activeTrackUpload = jbrowseTrackUploads[0];
 
   return (
     <div className="mx-auto max-w-6xl space-y-8" aria-busy={isInitialLoading}>
@@ -422,26 +434,43 @@ export default function VersionAssemblyUpload({
                 </>
               ) : (
                 <>
-                  {/* In-progress uploads render first: the API lists files
-                      newest-first, so a card keeps its position once it completes. */}
-                  {jbrowseTrackUploads.map((item) => (
+                  {/* Track uploads run one at a time in queue order; once the
+                      head finishes (or fails) the next one mounts and starts. */}
+                  {activeTrackUpload ? (
                     <JBrowseTrackFileCard
-                      key={item.id}
-                      file={item.file}
+                      key={activeTrackUpload.id}
+                      file={activeTrackUpload.file}
                       versionName={versionName}
                       assemblyId={assemblyId}
-                      trackName={item.trackName}
-                      category={item.category}
-                      selectInDefaultSession={item.selectInDefaultSession}
-                      textIndex={item.textIndex}
+                      trackName={activeTrackUpload.trackName}
+                      category={activeTrackUpload.category}
+                      selectInDefaultSession={
+                        activeTrackUpload.selectInDefaultSession
+                      }
+                      textIndex={activeTrackUpload.textIndex}
                       onComplete={() => {
                         setJBrowseTrackUploads((prev) =>
-                          prev.filter((u) => u.id !== item.id),
+                          prev.filter((u) => u.id !== activeTrackUpload.id),
                         );
                         refresh();
                       }}
+                      onError={() => {
+                        setJBrowseTrackUploads((prev) =>
+                          prev.filter((u) => u.id !== activeTrackUpload.id),
+                        );
+                      }}
                     />
-                  ))}
+                  ) : null}
+
+                  {jbrowseTrackUploads.length > 1 ? (
+                    <p className="px-1 text-xs text-slate-400">
+                      {jbrowseTrackUploads.length - 1} more track{" "}
+                      {jbrowseTrackUploads.length - 1 === 1
+                        ? "file"
+                        : "files"}{" "}
+                      queued
+                    </p>
+                  ) : null}
 
                   {visibleTrackFiles.map((track) => (
                     <FileCard
@@ -559,6 +588,33 @@ export default function VersionAssemblyUpload({
                 if (!open) setDroppedTrackFile(null);
               }}
               onConfirm={handleAddTrack}
+            />
+          ) : null}
+
+          {pendingTrackFiles ? (
+            <BatchTrackDropDialog
+              key={pendingTrackFiles
+                .map(
+                  (file) =>
+                    `${file.name}-${file.size}-${file.lastModified}`,
+                )
+                .join("|")}
+              open
+              files={pendingTrackFiles}
+              onOpenChange={(open) => {
+                if (!open) setPendingTrackFiles(null);
+              }}
+              onConfirm={(rows) => {
+                rows.forEach((row) =>
+                  handleAddTrack(
+                    row.file,
+                    row.trackName,
+                    row.category,
+                    row.selectInDefaultSession,
+                    row.textIndex,
+                  ),
+                );
+              }}
             />
           ) : null}
 

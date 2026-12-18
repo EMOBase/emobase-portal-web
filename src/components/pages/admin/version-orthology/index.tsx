@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import AddOrthologyButton, {
   AddBatchOrthologyButton,
   AddSingleOrthologyButton,
+  BatchOrthologyDropDialog,
   SingleOrthologyDialog,
 } from "./AddOrthologyButton";
 import { OrthologyFileCard } from "./OrthologyFileCard";
@@ -156,10 +157,26 @@ export default function VersionOrthology({
 
   const [droppedOrthologyFile, setDroppedOrthologyFile] =
     React.useState<File | null>(null);
+  const [pendingOrthologyFiles, setPendingOrthologyFiles] = React.useState<
+    File[] | null
+  >(null);
 
   function handleAdd(file: File, order: number, algorithm: string) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setSingleUploads((prev) => [{ id, file, order, algorithm }, ...prev]);
+  }
+
+  function handleAddBatch(
+    items: Array<{ file: File; order: number; algorithm: string }>,
+  ) {
+    const batchTime = Date.now();
+    setSingleUploads((prev) => [
+      ...items.map((item, index) => ({
+        id: `${batchTime}-${index}-${Math.random().toString(36).slice(2, 8)}`,
+        ...item,
+      })),
+      ...prev,
+    ]);
   }
 
   function handleOrthologyFilesDrop(files: File[]) {
@@ -168,9 +185,14 @@ export default function VersionOrthology({
         files.forEach((file) => handleAddBundle(file));
         return;
       }
+      if (files.every(isGzipFile)) {
+        setPendingOrthologyFiles(files);
+        return;
+      }
       toastManager.add({
         type: "error",
-        title: "Use a bundle archive to upload multiple orthology files",
+        title:
+          "Drop either bundle archives (.zip/.tar.gz) or gzipped orthology files (.gz/.gzip), not a mix",
       });
       return;
     }
@@ -331,6 +353,20 @@ export default function VersionOrthology({
             if (!open) setDroppedOrthologyFile(null);
           }}
           onConfirm={handleAdd}
+        />
+      ) : null}
+
+      {pendingOrthologyFiles ? (
+        <BatchOrthologyDropDialog
+          key={pendingOrthologyFiles
+            .map((file) => `${file.name}-${file.size}-${file.lastModified}`)
+            .join("|")}
+          open
+          files={pendingOrthologyFiles}
+          onOpenChange={(open) => {
+            if (!open) setPendingOrthologyFiles(null);
+          }}
+          onConfirm={handleAddBatch}
         />
       ) : null}
 

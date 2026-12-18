@@ -74,13 +74,20 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
 function DialogFooter({
   className,
   children,
+  divider = true,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { divider?: boolean }) {
   return (
     <div className={cn("shrink-0 px-8 pb-8", className)} {...props}>
       {/* The divider is inset like the original footer inside the popup
           padding, not a full-width band. */}
-      <div className="border-t border-slate-100 pt-6">{children}</div>
+      <div
+        className={cn(
+          divider ? "border-t border-slate-100 pt-6" : "pt-0",
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }
