@@ -13,19 +13,21 @@ type SingleOrthologyDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm?: OnConfirm;
+  initialFile?: File | null;
 };
 
 export function SingleOrthologyDialog({
   open,
   onOpenChange,
   onConfirm,
+  initialFile = null,
 }: SingleOrthologyDialogProps) {
   const form = useForm<{
     file: File | null;
     order: string;
     algorithm: string;
   }>({
-    defaultValues: { file: null, order: "1", algorithm: "" },
+    defaultValues: { file: initialFile, order: "1", algorithm: "" },
     validate: (values) => {
       const file = values.file;
       const orderValue = Number(values.order);

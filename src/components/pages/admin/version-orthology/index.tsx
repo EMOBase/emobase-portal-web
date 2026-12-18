@@ -4,14 +4,21 @@ import { ChevronRight } from "lucide-react";
 import AddOrthologyButton, {
   AddBatchOrthologyButton,
   AddSingleOrthologyButton,
+  SingleOrthologyDialog,
 } from "./AddOrthologyButton";
 import { OrthologyFileCard } from "./OrthologyFileCard";
 import { OrthologyBundleUpload } from "./OrthologyBundleUpload";
 import { BundleProcessingPanel } from "../_shared/BundleProcessingPanel";
 import { ErrorState, errorMessage } from "../_shared/ErrorState";
 import { FileCardSkeleton } from "../_shared/FileCard";
+import {
+  isBundleArchive,
+  isGzipFile,
+} from "../_shared/FileCard/validation";
+import { FileDropZone } from "../_shared/FileDropZone";
 import { POLL_INTERVAL_MS } from "../_shared/polling";
 import { useBundleUploads } from "../_shared/useBundleUploads";
+import { toastManager } from "@/components/ui/toaster";
 import {
   FileCard,
   type FileStatus,
@@ -147,10 +154,55 @@ export default function VersionOrthology({
     orthologyFiles.length === 0 &&
     singleUploads.length === 0;
 
+  const [droppedOrthologyFile, setDroppedOrthologyFile] =
+    React.useState<File | null>(null);
+
   function handleAdd(file: File, order: number, algorithm: string) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setSingleUploads((prev) => [{ id, file, order, algorithm }, ...prev]);
   }
+
+  function handleOrthologyFilesDrop(files: File[]) {
+    if (files.length > 1) {
+      if (files.every(isBundleArchive)) {
+        files.forEach((file) => handleAddBundle(file));
+        return;
+      }
+      toastManager.add({
+        type: "error",
+        title: "Use a bundle archive to upload multiple orthology files",
+      });
+      return;
+    }
+
+    const [file] = files;
+    if (isBundleArchive(file)) {
+      handleAddBundle(file);
+      return;
+    }
+    if (isGzipFile(file)) {
+      setDroppedOrthologyFile(file);
+      return;
+    }
+    toastManager.add({
+      type: "error",
+      title:
+        "Orthology files must be .gz/.gzip, or a .zip/.tar.gz bundle archive",
+    });
+  }
+
+  // The detail endpoint lists an upload row as soon as tus starts it
+  // (uploadStatus UPLOADING, which computeFileStatus maps to PAUSED). While
+  // this page is uploading the same file, the local card already shows live
+  // progress, so hide the server copy until the upload settles to avoid
+  // rendering both side by side.
+  const pendingOrthologyNames = new Set(
+    singleUploads.map((item) => item.file.name),
+  );
+  const visibleOrthologyFiles = orthologyFiles.filter(
+    (file) =>
+      !(file.status === "PAUSED" && pendingOrthologyNames.has(file.name)),
+  );
 
   const needsPolling =
     versionStatus === "PROCESSING" ||
@@ -202,7 +254,12 @@ export default function VersionOrthology({
       </div>
 
       {/* Files */}
-      <div className="grid gap-4">
+      <FileDropZone
+        enabled={!isInitialLoading && !loadFailed}
+        onDrop={handleOrthologyFilesDrop}
+        label="Drop orthology files to upload"
+        className="grid gap-4"
+      >
         {loadFailed ? (
           <ErrorState
             message={errorMessage(
@@ -236,7 +293,7 @@ export default function VersionOrthology({
               />
             ))}
 
-            {orthologyFiles.map((file) => (
+            {visibleOrthologyFiles.map((file) => (
               <FileCard
                 key={file.id}
                 file={file}
@@ -263,7 +320,19 @@ export default function VersionOrthology({
             ) : null}
           </>
         )}
-      </div>
+      </FileDropZone>
+
+      {droppedOrthologyFile ? (
+        <SingleOrthologyDialog
+          key={`${droppedOrthologyFile.name}-${droppedOrthologyFile.lastModified}`}
+          open
+          initialFile={droppedOrthologyFile}
+          onOpenChange={(open) => {
+            if (!open) setDroppedOrthologyFile(null);
+          }}
+          onConfirm={handleAdd}
+        />
+      ) : null}
 
       {/* Hidden tus uploaders. Bundle archives never render an inline
           FileCard: from the first byte to extraction they belong to the

@@ -13,12 +13,14 @@ type SingleJBrowseTrackDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm?: OnConfirm;
+  initialFile?: File | null;
 };
 
 export function SingleJBrowseTrackDialog({
   open,
   onOpenChange,
   onConfirm,
+  initialFile = null,
 }: SingleJBrowseTrackDialogProps) {
   const form = useForm<{
     file: File | null;
@@ -28,7 +30,7 @@ export function SingleJBrowseTrackDialog({
     textIndex: boolean;
   }>({
     defaultValues: {
-      file: null,
+      file: initialFile,
       trackName: "",
       category: "",
       selectInDefaultSession: false,

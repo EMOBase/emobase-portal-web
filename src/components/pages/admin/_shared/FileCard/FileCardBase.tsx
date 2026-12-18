@@ -21,6 +21,7 @@ import {
 
 import { toastManager } from "@/components/ui/toaster";
 import { cn } from "@/utils/classname";
+import { useFileDrop } from "../useFileDrop";
 import { ProgressBar } from "./ProgressBar";
 
 export interface FileStatus {
@@ -111,59 +112,20 @@ export const FileCardBase = ({
     !isUploading &&
     (isPending || isPaused || isError);
 
-  const [isDraggingOver, setIsDraggingOver] = React.useState(false);
-  const dragDepth = React.useRef(0);
+  const { isDraggingOver, dropHandlers } = useFileDrop({
+    enabled: isDropEnabled,
+    onDrop: (files) => {
+      if (files.length > 1) {
+        toastManager.add({
+          type: "error",
+          title: "Drop one file at a time",
+        });
+        return;
+      }
 
-  React.useEffect(() => {
-    if (!isDropEnabled) {
-      dragDepth.current = 0;
-      setIsDraggingOver(false);
-    }
-  }, [isDropEnabled]);
-
-  const isFileDrag = (event: React.DragEvent) =>
-    Array.from(event.dataTransfer.types).includes("Files");
-
-  const handleDragEnter = (event: React.DragEvent) => {
-    if (!isDropEnabled || !isFileDrag(event)) return;
-    event.preventDefault();
-    dragDepth.current += 1;
-    setIsDraggingOver(true);
-  };
-
-  const handleDragOver = (event: React.DragEvent) => {
-    if (!isDropEnabled || !isFileDrag(event)) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
-  };
-
-  const handleDragLeave = () => {
-    if (!isDropEnabled) return;
-    dragDepth.current = Math.max(0, dragDepth.current - 1);
-    if (dragDepth.current === 0) {
-      setIsDraggingOver(false);
-    }
-  };
-
-  const handleDrop = (event: React.DragEvent) => {
-    if (!isDropEnabled) return;
-    event.preventDefault();
-    dragDepth.current = 0;
-    setIsDraggingOver(false);
-
-    const files = event.dataTransfer.files;
-    if (!files || files.length === 0) return;
-
-    if (files.length > 1) {
-      toastManager.add({
-        type: "error",
-        title: "Drop one file at a time",
-      });
-      return;
-    }
-
-    onFileDrop?.(files[0]);
-  };
+      onFileDrop?.(files[0]);
+    },
+  });
 
   const effectiveProgress = isUploading ? uploadProgress : file.progress;
   const effectiveProgressTitle = isUploading
@@ -174,10 +136,7 @@ export const FileCardBase = ({
 
   return (
     <div
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      {...dropHandlers}
       className={cn(
         "flex items-center border border-slate-200 bg-white transition-[box-shadow,border-color,background-color] hover:shadow-sm",
         cardSize === "sm" ? "gap-4 rounded-lg p-4" : "gap-5 rounded-xl p-5",

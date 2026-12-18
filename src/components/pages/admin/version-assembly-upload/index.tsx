@@ -1,7 +1,9 @@
 import * as React from "react";
 import { ChevronRight, Plus } from "lucide-react";
 
-import AddJBrowseTrackButton from "./AddJBrowseTrackButton";
+import AddJBrowseTrackButton, {
+  SingleJBrowseTrackDialog,
+} from "./AddJBrowseTrackButton";
 import { JBrowseTrackBundleUpload } from "./JBrowseTrackBundleUpload";
 import { GffFileCard, JBrowseTrackFileCard, SynonymFileCard } from "./FileCard";
 import { BundleProcessingPanel } from "../_shared/BundleProcessingPanel";
@@ -11,8 +13,15 @@ import {
   FileCardSkeleton,
   type FileStatus,
 } from "../_shared/FileCard";
+import {
+  isBundleArchive,
+  isGzipFile,
+  validateUploadFile,
+} from "../_shared/FileCard/validation";
+import { FileDropZone } from "../_shared/FileDropZone";
 import { POLL_INTERVAL_MS } from "../_shared/polling";
 import { useBundleUploads } from "../_shared/useBundleUploads";
+import { toastManager } from "@/components/ui/toaster";
 import { Skeleton } from "@/components/ui/skeleton";
 import genomicsService, {
   type FileDetail,
@@ -229,6 +238,10 @@ export default function VersionAssemblyUpload({
     Array<{ id: string; file: File }>
   >([]);
 
+  const [droppedTrackFile, setDroppedTrackFile] = React.useState<File | null>(
+    null,
+  );
+
   function handleAddTrack(
     file: File,
     trackName: string,
@@ -247,6 +260,65 @@ export default function VersionAssemblyUpload({
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setSynonymUploads((prev) => [{ id, file }, ...prev]);
   }
+
+  function handleTrackFilesDrop(files: File[]) {
+    if (files.length > 1) {
+      if (files.every(isBundleArchive)) {
+        files.forEach((file) => handleAddBundle(file));
+        return;
+      }
+      toastManager.add({
+        type: "error",
+        title: "Use a bundle archive to upload multiple track files",
+      });
+      return;
+    }
+
+    const [file] = files;
+    if (isBundleArchive(file)) {
+      handleAddBundle(file);
+      return;
+    }
+    if (isGzipFile(file)) {
+      setDroppedTrackFile(file);
+      return;
+    }
+    toastManager.add({
+      type: "error",
+      title: "Track files must be .gz/.gzip, or a .zip/.tar.gz bundle archive",
+    });
+  }
+
+  function handleSynonymFilesDrop(files: File[]) {
+    const validFiles: File[] = [];
+    for (const file of files) {
+      const validationError = validateUploadFile("species.synonym", file);
+      if (validationError) {
+        toastManager.add({ type: "error", title: validationError });
+        continue;
+      }
+      validFiles.push(file);
+    }
+    validFiles.forEach((file) => handleAddSynonym(file));
+  }
+
+  // The detail endpoint lists an upload row as soon as tus starts it
+  // (uploadStatus UPLOADING, which computeFileStatus maps to PAUSED). While
+  // this page is uploading the same file, the local card already shows live
+  // progress, so hide the server copy until the upload settles to avoid
+  // rendering both side by side.
+  const pendingTrackNames = new Set(
+    jbrowseTrackUploads.map((item) => item.file.name),
+  );
+  const pendingSynonymNames = new Set(
+    synonymUploads.map((item) => item.file.name),
+  );
+  const visibleTrackFiles = jbrowseTrackFiles.filter(
+    (file) => !(file.status === "PAUSED" && pendingTrackNames.has(file.name)),
+  );
+  const visibleSynonymFiles = synonymFiles.filter(
+    (file) => !(file.status === "PAUSED" && pendingSynonymNames.has(file.name)),
+  );
 
   return (
     <div className="mx-auto max-w-6xl space-y-8" aria-busy={isInitialLoading}>
@@ -320,7 +392,12 @@ export default function VersionAssemblyUpload({
           <hr className="border-slate-200" />
 
           {/* JBrowse2 Track Files */}
-          <div className="space-y-4">
+          <FileDropZone
+            enabled={!isInitialLoading}
+            onDrop={handleTrackFilesDrop}
+            label="Drop track files to upload"
+            className="space-y-4"
+          >
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900">
@@ -366,7 +443,7 @@ export default function VersionAssemblyUpload({
                     />
                   ))}
 
-                  {jbrowseTrackFiles.map((track) => (
+                  {visibleTrackFiles.map((track) => (
                     <FileCard
                       key={track.id}
                       file={track}
@@ -376,7 +453,7 @@ export default function VersionAssemblyUpload({
                     />
                   ))}
 
-                  {jbrowseTrackFiles.length === 0 &&
+                  {visibleTrackFiles.length === 0 &&
                   jbrowseTrackUploads.length === 0 ? (
                     <p className="py-8 text-center text-sm text-slate-400">
                       No JBrowse2 track files uploaded yet.
@@ -385,12 +462,17 @@ export default function VersionAssemblyUpload({
                 </>
               )}
             </div>
-          </div>
+          </FileDropZone>
 
           <hr className="border-slate-200" />
 
           {/* Synonyms */}
-          <div className="space-y-4">
+          <FileDropZone
+            enabled={!isInitialLoading}
+            onDrop={handleSynonymFilesDrop}
+            label="Drop synonym files to upload"
+            className="space-y-4"
+          >
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xs font-bold uppercase tracking-widest text-slate-900">
@@ -447,7 +529,7 @@ export default function VersionAssemblyUpload({
                     />
                   ))}
 
-                  {synonymFiles.map((file) => (
+                  {visibleSynonymFiles.map((file) => (
                     <FileCard
                       key={file.id}
                       file={file}
@@ -457,7 +539,8 @@ export default function VersionAssemblyUpload({
                     />
                   ))}
 
-                  {synonymFiles.length === 0 && synonymUploads.length === 0 ? (
+                  {visibleSynonymFiles.length === 0 &&
+                  synonymUploads.length === 0 ? (
                     <p className="py-8 text-center text-sm text-slate-400">
                       No synonym files uploaded yet.
                     </p>
@@ -465,7 +548,19 @@ export default function VersionAssemblyUpload({
                 </>
               )}
             </div>
-          </div>
+          </FileDropZone>
+
+          {droppedTrackFile ? (
+            <SingleJBrowseTrackDialog
+              key={`${droppedTrackFile.name}-${droppedTrackFile.lastModified}`}
+              open
+              initialFile={droppedTrackFile}
+              onOpenChange={(open) => {
+                if (!open) setDroppedTrackFile(null);
+              }}
+              onConfirm={handleAddTrack}
+            />
+          ) : null}
 
           {/* Hidden tus uploaders. Bundle archives never render an inline
               FileCard: from the first byte to extraction they belong to the
