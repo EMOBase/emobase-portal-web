@@ -36,14 +36,19 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
 
 jobs:
   prepare:
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.matrix.outputs.value }}
+      image_name: ${{ steps.image.outputs.name }}
     steps:
+      - name: Compute lowercase image name
+        id: image
+        run: |
+          echo "name=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
       - name: Select build matrix
         id: matrix
         run: |
@@ -55,6 +60,8 @@ jobs:
 
   build:
     needs: prepare
+    env:
+      IMAGE_NAME: ${{ needs.prepare.outputs.image_name }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
@@ -125,7 +132,9 @@ jobs:
   merge:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
-    needs: build
+    needs: [prepare, build]
+    env:
+      IMAGE_NAME: ${{ needs.prepare.outputs.image_name }}
     permissions:
       contents: read
       packages: write
