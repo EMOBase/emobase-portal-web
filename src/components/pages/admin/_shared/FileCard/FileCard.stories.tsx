@@ -22,6 +22,7 @@ const meta = {
   },
   argTypes: {
     onChooseFile: { action: "chooseFile" },
+    onFileDrop: { action: "fileDrop" },
     onDelete: { control: false },
     file: { control: "object" },
     cardSize: { control: "select", options: ["sm", "md"] },

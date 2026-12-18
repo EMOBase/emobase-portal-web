@@ -4,8 +4,9 @@ import useService from "@/hooks/useService";
 import useUpload from "@/hooks/useUpload";
 import genomicsService from "@/utils/services/genomics";
 import { toastManager } from "@/components/ui/toaster";
-import { ALLOWED_UPLOAD_FILE_TYPES, FileCardBase } from "./FileCardBase";
+import { FileCardBase } from "./FileCardBase";
 import type { FileStatus } from "./FileCardBase";
+import { validateUploadFile } from "./validation";
 
 export const FileCard = ({
   file,
@@ -33,31 +34,17 @@ export const FileCard = ({
     fileInputRef.current?.click();
   };
 
-  const handleFileChange = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const selectedFile = event.target.files?.[0];
-    if (!selectedFile) return;
-
-    if (!ALLOWED_UPLOAD_FILE_TYPES.has(file.name)) {
+  const handleSelectedFile = async (selectedFile: File) => {
+    const validationError = validateUploadFile(file.name, selectedFile);
+    if (validationError) {
       toastManager.add({
         type: "error",
-        title: `Unsupported upload type: ${file.name}`,
+        title: validationError,
       });
-      event.target.value = "";
       return;
     }
 
-    if (!/\.(gz|gzip)$/i.test(selectedFile.name)) {
-      toastManager.add({
-        type: "error",
-        title: "Only .gz or .gzip files are accepted",
-      });
-      event.target.value = "";
-      return;
-    }
-
-    if (!canUpload) return;
+    if (!canUpload || isUploading) return;
 
     try {
       await upload({
@@ -78,6 +65,17 @@ export const FileCard = ({
         type: "error",
         title: `Failed to upload ${selectedFile.name}`,
       });
+    }
+  };
+
+  const handleFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const selectedFile = event.target.files?.[0];
+    if (!selectedFile) return;
+
+    try {
+      await handleSelectedFile(selectedFile);
     } finally {
       event.target.value = "";
     }
@@ -110,6 +108,7 @@ export const FileCard = ({
       uploadProgress={uploadProgress}
       canUpload={canUpload}
       onChooseFile={handleChooseFile}
+      onFileDrop={handleSelectedFile}
       onDelete={canDelete && file.id ? handleDelete : undefined}
       isDeleting={isDeleting}
       cardSize={size}

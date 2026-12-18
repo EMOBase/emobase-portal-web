@@ -1,4 +1,4 @@
-import type * as React from "react";
+import * as React from "react";
 import { Tooltip } from "@base-ui/react/tooltip";
 import {
   AlertCircle,
@@ -19,6 +19,7 @@ import {
   Upload,
 } from "lucide-react";
 
+import { toastManager } from "@/components/ui/toaster";
 import { cn } from "@/utils/classname";
 import { ProgressBar } from "./ProgressBar";
 
@@ -79,6 +80,7 @@ export const FileCardBase = ({
   uploadProgress,
   canUpload = false,
   onChooseFile,
+  onFileDrop,
   onDelete,
   isDeleting = false,
   cardSize = "md",
@@ -89,6 +91,7 @@ export const FileCardBase = ({
   uploadProgress: number;
   canUpload?: boolean;
   onChooseFile?: () => void;
+  onFileDrop?: (file: File) => void;
   onDelete?: () => void;
   isDeleting?: boolean;
   cardSize?: "sm" | "md";
@@ -100,6 +103,68 @@ export const FileCardBase = ({
   const isDisabled = !isUploading && file.status === "DISABLED";
   const isPaused = !isUploading && file.status === "PAUSED";
 
+  // Only PENDING, PAUSED and ERROR cards expose an upload action. Drop accepts
+  // the same files the upload button / picker would.
+  const isDropEnabled =
+    !!onFileDrop &&
+    canUpload &&
+    !isUploading &&
+    (isPending || isPaused || isError);
+
+  const [isDraggingOver, setIsDraggingOver] = React.useState(false);
+  const dragDepth = React.useRef(0);
+
+  React.useEffect(() => {
+    if (!isDropEnabled) {
+      dragDepth.current = 0;
+      setIsDraggingOver(false);
+    }
+  }, [isDropEnabled]);
+
+  const isFileDrag = (event: React.DragEvent) =>
+    Array.from(event.dataTransfer.types).includes("Files");
+
+  const handleDragEnter = (event: React.DragEvent) => {
+    if (!isDropEnabled || !isFileDrag(event)) return;
+    event.preventDefault();
+    dragDepth.current += 1;
+    setIsDraggingOver(true);
+  };
+
+  const handleDragOver = (event: React.DragEvent) => {
+    if (!isDropEnabled || !isFileDrag(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  };
+
+  const handleDragLeave = () => {
+    if (!isDropEnabled) return;
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) {
+      setIsDraggingOver(false);
+    }
+  };
+
+  const handleDrop = (event: React.DragEvent) => {
+    if (!isDropEnabled) return;
+    event.preventDefault();
+    dragDepth.current = 0;
+    setIsDraggingOver(false);
+
+    const files = event.dataTransfer.files;
+    if (!files || files.length === 0) return;
+
+    if (files.length > 1) {
+      toastManager.add({
+        type: "error",
+        title: "Drop one file at a time",
+      });
+      return;
+    }
+
+    onFileDrop?.(files[0]);
+  };
+
   const effectiveProgress = isUploading ? uploadProgress : file.progress;
   const effectiveProgressTitle = isUploading
     ? "IN TRANSIT"
@@ -109,10 +174,17 @@ export const FileCardBase = ({
 
   return (
     <div
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
       className={cn(
-        "flex items-center border border-slate-200 bg-white transition-shadow hover:shadow-sm",
+        "flex items-center border border-slate-200 bg-white transition-[box-shadow,border-color,background-color] hover:shadow-sm",
         cardSize === "sm" ? "gap-4 rounded-lg p-4" : "gap-5 rounded-xl p-5",
         isError && "border-red-100 bg-red-50/30",
+        isDropEnabled &&
+          isDraggingOver &&
+          "border-blue-400 bg-blue-50/40 ring-2 ring-blue-100",
       )}
     >
       {children}
