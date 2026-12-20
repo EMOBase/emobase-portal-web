@@ -129,7 +129,7 @@ const SearchResultByOrthology: React.FC<SearchResultByOrthologyProps> = ({
                   key={species}
                   className="px-6 py-4 grid grid-cols-1 md:grid-cols-[220px_1fr] gap-3 md:gap-6"
                 >
-                  <div className="text-sm font-medium text-slate-700">
+                  <div className="text-sm font-medium text-slate-700 italic">
                     {getSpeciesDisplayName(species)}
                   </div>
                   <div className="flex flex-wrap gap-3 items-center">

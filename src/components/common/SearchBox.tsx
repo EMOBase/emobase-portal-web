@@ -28,7 +28,7 @@ type SearchBoxProps = {
 };
 
 const SUGGEST_DEBOUNCE_MS = 250;
-const DEFAULT_PLACEHOLDER = "Search by gene ID (e.g. TC006123)";
+const DEFAULT_PLACEHOLDER = "Search by gene ID (e.g. TC001593)";
 
 export default function SearchBox({
   variant = "hero",
