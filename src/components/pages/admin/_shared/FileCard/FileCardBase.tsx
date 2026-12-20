@@ -26,7 +26,10 @@ import { ProgressBar } from "./ProgressBar";
 
 export interface FileStatus {
   id?: string;
+  /** The file type key; it is what the upload sends, so it must not be changed. */
   name: string;
+  /** What the card shows instead of `name`, e.g. the type with its `.gz` extension. */
+  displayName?: string;
   category: string;
   status:
     | "PENDING"
@@ -177,7 +180,7 @@ export const FileCardBase = ({
               cardSize === "sm" && "text-sm",
             )}
           >
-            {file.name}
+            {file.displayName ?? file.name}
           </h3>
           {file.size && !isUploading && (
             <span

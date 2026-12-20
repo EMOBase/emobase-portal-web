@@ -151,6 +151,8 @@ export default function VersionAssemblyUpload({
       return {
         id: fileDetail?.id,
         name: fileName,
+        // Uploads must be gzip, so show the name the file is expected to have.
+        displayName: `${fileName}.gz`,
         category: config.category,
         icon: config.icon,
         status,
