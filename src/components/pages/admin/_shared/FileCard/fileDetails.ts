@@ -7,7 +7,6 @@ export function toFileDetails(
   extra: Partial<FileDetailsData> = {},
 ): FileDetailsData {
   return {
-    uploadStatus: fileDetail.uploadStatus,
     createdAt: fileDetail.createdAt,
     createdBy: fileDetail.createdBy,
     jobs: (fileDetail.jobs ?? []).map((job) => ({

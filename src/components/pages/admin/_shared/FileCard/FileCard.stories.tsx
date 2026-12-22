@@ -357,7 +357,6 @@ export const ReadyDeletable: Story = {
       downloadHref: "#",
       details: {
         fileType: "jbrowse.track",
-        uploadStatus: "COMPLETED",
         createdAt: "2026-12-22T10:00:00Z",
         createdBy: "admin",
         trackName: "RNA-seq coverage",

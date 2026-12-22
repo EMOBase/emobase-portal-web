@@ -80,11 +80,6 @@ export function FileDetailsDialog({
             </DetailRow>
             <DetailRow label="Size">{file.size || "—"}</DetailRow>
             <DetailRow label="Status">{file.status}</DetailRow>
-            {details?.uploadStatus ? (
-              <DetailRow label="Upload status">
-                {details.uploadStatus}
-              </DetailRow>
-            ) : null}
             {details?.createdBy ? (
               <DetailRow label="Uploaded by">{details.createdBy}</DetailRow>
             ) : null}

@@ -37,7 +37,6 @@ export type FileJobDetails = {
 
 export type FileDetailsData = {
   fileType?: string;
-  uploadStatus?: string;
   createdAt?: string;
   createdBy?: string;
   trackName?: string;
