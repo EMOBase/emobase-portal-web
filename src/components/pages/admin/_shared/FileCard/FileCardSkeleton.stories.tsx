@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { FileCardSkeleton } from "./FileCardSkeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const meta = {
   title: "Admin/_shared/FileCardSkeleton",
@@ -41,6 +42,27 @@ export const List: Story = {
       <FileCardSkeleton />
       <FileCardSkeleton />
       <FileCardSkeleton size="sm" />
+    </div>
+  ),
+};
+
+export const TrackGroups: Story = {
+  name: "Track groups",
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <div className="grid gap-6">
+      {[0, 1].map((group) => (
+        <section key={group} className="space-y-3">
+          <div className="flex items-center gap-2 px-1">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-4 w-14 rounded-full" />
+          </div>
+          <div className="grid gap-4">
+            <FileCardSkeleton size="sm" />
+            {group === 0 ? <FileCardSkeleton size="sm" /> : null}
+          </div>
+        </section>
+      ))}
     </div>
   ),
 };

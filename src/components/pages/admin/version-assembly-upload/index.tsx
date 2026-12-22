@@ -511,10 +511,20 @@ export default function VersionAssemblyUpload({
 
             <div className="grid gap-4">
               {isInitialLoading ? (
-                <>
-                  <FileCardSkeleton size="sm" />
-                  <FileCardSkeleton size="sm" />
-                </>
+                <div className="grid gap-6" aria-hidden="true">
+                  {[0, 1].map((group) => (
+                    <section key={group} className="space-y-3">
+                      <div className="flex items-center gap-2 px-1">
+                        <Skeleton className="h-4 w-28" />
+                        <Skeleton className="h-4 w-14 rounded-full" />
+                      </div>
+                      <div className="grid gap-4">
+                        <FileCardSkeleton size="sm" />
+                        {group === 0 ? <FileCardSkeleton size="sm" /> : null}
+                      </div>
+                    </section>
+                  ))}
+                </div>
               ) : (
                 <>
                   {/* Track uploads run one at a time in queue order; once the
