@@ -151,12 +151,14 @@ export default function VersionAssemblyUpload({
       const { status, progress, progressTitle, error } =
         computeFileStatus(fileDetail);
 
+      const storedFileName = fileDetail?.filePath.split("/").pop();
+
       return {
         id: fileDetail?.id,
         name: fileName,
-        fileName: fileDetail?.filePath.split("/").pop(),
-        // Uploads must be gzip, so show the name the file is expected to have.
-        displayName: `${fileName}.gz`,
+        fileName: storedFileName,
+        // Before an upload exists, show the type name the file is expected to have.
+        displayName: storedFileName ?? `${fileName}.gz`,
         category: config.category,
         icon: config.icon,
         status,
