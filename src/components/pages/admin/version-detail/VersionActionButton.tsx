@@ -6,12 +6,10 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 export type VersionStatus =
   "DRAFT" | "PROCESSING" | "READY" | "ERROR" | "MISSING_REQUIRED_FILE";
 
-export type VersionActionKind = "release" | "sync";
-
 export type VersionActionButtonProps = {
   status?: VersionStatus;
   isDefault?: boolean;
-  pending?: VersionActionKind | null;
+  busy?: boolean;
   onRelease?: () => void;
   onSync?: () => void;
 };
@@ -26,11 +24,14 @@ export type VersionActionButtonProps = {
 export default function VersionActionButton({
   status,
   isDefault = false,
-  pending = null,
+  busy = false,
   onRelease,
   onSync,
 }: VersionActionButtonProps) {
-  const showRelease = status === "READY" && !isDefault;
+  // There is one action. A non-default version shows Set as Default (and keeps
+  // it visible while busy); a default version shows Sync. status only decides
+  // whether the idle Set as Default is available.
+  const showRelease = !isDefault && (busy || status === "READY");
   const showSync = isDefault;
 
   if (!showRelease && !showSync) {
@@ -44,15 +45,12 @@ export default function VersionActionButton({
           trigger={
             <Button
               variant="outline"
-              disabled={pending !== null}
+              disabled={busy}
+              aria-busy={busy}
               className="gap-2"
             >
-              {pending === "release" ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                <CheckCircle2 />
-              )}
-              Set as Default
+              {busy ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
+              {busy ? "Releasing…" : "Set as Default"}
             </Button>
           }
           title="Set as Default"
@@ -70,15 +68,12 @@ export default function VersionActionButton({
         <Button
           variant="outline"
           onClick={onSync}
-          disabled={pending !== null}
+          disabled={busy}
+          aria-busy={busy}
           className="gap-2"
         >
-          {pending === "sync" ? (
-            <Loader2 className="animate-spin" />
-          ) : (
-            <RefreshCw />
-          )}
-          Sync
+          {busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+          {busy ? "Syncing…" : "Sync"}
         </Button>
       )}
     </div>

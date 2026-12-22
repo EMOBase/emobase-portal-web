@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useState,
-  useRef,
 } from "react";
 
 import useFirstMountState from "./useFirstMountState";
@@ -19,6 +18,15 @@ export interface AsyncDataState<T, E> {
    * Whether the data is still loading.
    */
   loading: boolean;
+  /**
+   * Whether the first request is still in flight. Unlike `loading`, this is
+   * `false` when a page is only refreshing data it already has.
+   */
+  isInitialLoading: boolean;
+  /**
+   * Whether a request is in flight while previous data is still available.
+   */
+  isRefreshing: boolean;
   /**
    * The data if available, `undefined` if not.
    */
@@ -137,6 +145,7 @@ export default function useAsyncData<
     if (skipFirstRender && isFirstMount) return;
     const ctrl = new AbortController();
     const { signal } = ctrl;
+    let cancelled = false;
 
     setState((state) => ({
       ...state,
@@ -145,13 +154,16 @@ export default function useAsyncData<
 
     fn(signal, deps, setData)
       .then((data) => {
+        if (cancelled) return;
         setState((state) => ({
           ...state,
           loading: false,
           data,
+          error: undefined,
         }));
       })
       .catch((err) => {
+        if (cancelled) return;
         setState((state) => ({
           ...state,
           loading: false,
@@ -160,10 +172,16 @@ export default function useAsyncData<
       });
 
     return () => {
+      cancelled = true;
       ctrl.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
-  return { ...state, setData };
+  return {
+    ...state,
+    isInitialLoading: state.loading && state.data === undefined,
+    isRefreshing: state.loading && state.data !== undefined,
+    setData,
+  };
 }

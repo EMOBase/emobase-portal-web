@@ -2,7 +2,7 @@ import { apiFetch } from "@/utils/apiFetch";
 import { createVersionResolver } from "@/utils/version";
 
 export type VersionItem = {
-  id: string;
+  id: number;
   name: string;
   createdAt: string;
   createdBy: string;
@@ -19,19 +19,6 @@ type FetchVersionsResponse = {
     total: number;
     versions: VersionItem[];
   };
-  requestId: string;
-};
-
-export type PublicVersionItem = {
-  id: number;
-  name: string;
-  isDefault: boolean;
-  status: "DRAFT" | "PROCESSING" | "ERROR" | "READY" | "MISSING_REQUIRED_FILE";
-  createdAt: string;
-};
-
-type FetchPublicVersionsResponse = {
-  data: PublicVersionItem[];
   requestId: string;
 };
 
@@ -78,13 +65,45 @@ type CreateAssemblyVersionResponse = {
   requestId: string;
 };
 
+export type JobProgress = {
+  /** Human-readable stage, e.g. "extracting" (job-type specific). */
+  phase?: string;
+  /** 0-100, authoritative when present. */
+  percent?: number;
+  current?: number;
+  total?: number;
+  /** "files", "bytes", "steps", ... */
+  unit?: string;
+  /** Server-written label; fall back to the job description. */
+  message?: string;
+  /** Type-specific extras, e.g. { file: "..." }; generic UI ignores them. */
+  details?: Record<string, unknown>;
+};
+
 export type FileJobSummary = {
   id: number;
   type: string;
   description: string;
   status: "PENDING" | "RUNNING" | "DONE" | "FAILED";
   payload: any;
+  progress?: JobProgress;
   error?: string | null;
+};
+
+type FetchJobsResponse = {
+  data: FileJobSummary[];
+  requestId: string;
+};
+
+type ReleaseVersionResponse = {
+  data: {
+    id: number;
+    name: string;
+    isDefault: boolean;
+    status: VersionItem["status"];
+    jobs: FileJobSummary[];
+  };
+  requestId: string;
 };
 
 export type FileDetail = {
@@ -171,28 +190,19 @@ export type SearchOptions = {
 };
 
 const genomicsService = (fetch: typeof apiFetch = apiFetch) => {
-  // /public/versions is deprecated in favour of GET /versions, but it is the
-  // only endpoint that filters by status server-side (GET /versions ignores
-  // ?status), and the selector must not show DRAFT/PROCESSING versions.
-  const fetchPublicVersions = async () => {
-    const res = await fetch<FetchPublicVersionsResponse>(
-      "genomicsservice",
-      "/public/versions",
-      {
-        query: { status: "READY" },
-      },
-    );
-    return res.data;
-  };
-
-  const resolveVersion = createVersionResolver(fetchPublicVersions);
-
   const fetchVersions = async (opts?: { page: number; pageSize: number }) => {
     const { page = 1, pageSize = 10 } = opts ?? {};
     const url = `/versions?page=${page}&page_size=${pageSize}`;
 
     return await fetch<FetchVersionsResponse>("genomicsservice", url);
   };
+
+  const fetchPublicVersions = async (): Promise<VersionItem[]> => {
+    const res = await fetchVersions({ page: 1, pageSize: 100 });
+    return res.data.versions;
+  };
+
+  const resolveVersion = createVersionResolver(fetchPublicVersions);
 
   const createVersion = async (versionInput: CreateVersionInput) => {
     return await fetch<CreateVersionResponse>("genomicsservice", "/versions", {
@@ -288,6 +298,15 @@ const genomicsService = (fetch: typeof apiFetch = apiFetch) => {
     );
   };
 
+  const fetchJobs = async (version: string, types?: string[]) => {
+    return await fetch<FetchJobsResponse>("genomicsservice", "/jobs", {
+      query: {
+        version,
+        ...(types && types.length > 0 ? { type: types } : {}),
+      },
+    });
+  };
+
   const deleteUploadFile = async (id: string) => {
     return await fetch<{ data: FileJobSummary; requestId: string }>(
       "genomicsservice",
@@ -328,7 +347,7 @@ const genomicsService = (fetch: typeof apiFetch = apiFetch) => {
   };
 
   const releaseVersion = async (version: string) => {
-    return await fetch<{ data: any; requestId: string }>(
+    return await fetch<ReleaseVersionResponse>(
       "genomicsservice",
       `/versions/${version}/release`,
       {
@@ -370,6 +389,7 @@ const genomicsService = (fetch: typeof apiFetch = apiFetch) => {
     deleteAssemblyVersionImage,
     fetchManifestTemplate,
     fetchVersionDetail,
+    fetchJobs,
     deleteUploadFile,
     deleteVersion,
     deleteAssemblyVersion,

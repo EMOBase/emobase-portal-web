@@ -1,15 +1,18 @@
 ---
 import Layout from "../layouts/default.astro";
 import HomePage from "../components/pages/home/index.tsx";
-import genomicsService from "@/utils/services/genomics";
+import genomicsService, {
+  type AssemblyVersionDetail,
+} from "@/utils/services/genomics";
 import { getCurrentVersionName } from "@/utils/currentVersion";
 
 const { fetchVersionDetail } = genomicsService();
 
-let assemblies: any[] = [];
+let currentVersionName: string | undefined;
+let assemblies: AssemblyVersionDetail[] = [];
 
 try {
-  const currentVersionName = await getCurrentVersionName();
+  currentVersionName = await getCurrentVersionName();
 
   if (currentVersionName) {
     const detail = await fetchVersionDetail(currentVersionName);
@@ -22,5 +25,9 @@ try {
 ---
 
 <Layout title="EMOBase">
-  <HomePage assemblies={assemblies} client:load />
+  <HomePage
+    assemblies={assemblies}
+    versionName={currentVersionName}
+    client:load
+  />
 </Layout>

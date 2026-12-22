@@ -44,6 +44,15 @@ export const AllStates: Story = {
         id: 41,
         status: "RUNNING",
         payload: { file_path: "/data/uploads/fly_orthologs.zip" },
+        progress: {
+          phase: "extracting",
+          percent: 45,
+          current: 14,
+          total: 31,
+          unit: "files",
+          message: "Extracting (14/31 files)",
+          details: { file: "IT26_Gm8_scaled_refseq.bw.gz" },
+        },
       }),
       makeJob({
         id: 42,
@@ -83,6 +92,7 @@ export const AllStates: Story = {
         error: "Network error while uploading the bundle",
       },
     ],
+    onRetryUpload: () => {},
   },
   // preview: show the failure and the completed row that the live page
   // (which filters DONE jobs and hides unwitnessed failures) never shows.
@@ -170,6 +180,8 @@ export const UploadFailed: Story = {
         error: "Network error while uploading the bundle",
       },
     ],
+    // The button is inert in the story; the pages wire it to retryUpload.
+    onRetryUpload: () => {},
   },
   // Static showcase: on the live page an ignored failure removes itself after
   // a few seconds, which would empty this story.
@@ -187,6 +199,128 @@ export const Running: Story = {
       }),
     ],
   },
+};
+
+// The three phases a bundle job publishes while it works. The hook maps the
+// payload's "progress" object onto BundleJob.progress; stories set the field
+// directly. Validating has no counter yet (indeterminate bar), extracting
+// shows percent and file, creating-jobs is the final 100% step before DONE.
+export const ProgressPhases: Story = {
+  name: "Progress — validating, extracting, creating jobs",
+  parameters: { controls: { disable: true } },
+  args: {
+    jobs: [
+      makeJob({
+        id: 71,
+        type: "JBROWSE.TRACK.BUNDLE",
+        description: "Extract JBrowse2 track bundle",
+        status: "RUNNING",
+        payload: { file_path: "/data/uploads/tcas5.2-tracks-20261001.tar.gz" },
+        progress: { phase: "validating", message: "Reading archive…" },
+      }),
+      makeJob({
+        id: 72,
+        type: "JBROWSE.TRACK.BUNDLE",
+        description: "Extract JBrowse2 track bundle",
+        status: "RUNNING",
+        payload: { file_path: "/data/uploads/tcas5.2-tracks-20261002.tar.gz" },
+        progress: {
+          phase: "extracting",
+          percent: 45.16,
+          current: 14,
+          total: 31,
+          unit: "files",
+          message: "Extracting (14/31 files)",
+          details: { file: "IT26_Gm8_scaled_refseq.bw.gz" },
+        },
+      }),
+      makeJob({
+        id: 73,
+        type: "JBROWSE.TRACK.BUNDLE",
+        description: "Extract JBrowse2 track bundle",
+        status: "RUNNING",
+        payload: { file_path: "/data/uploads/tcas5.2-tracks-20261003.tar.gz" },
+        progress: {
+          phase: "creating-jobs",
+          percent: 100,
+          current: 31,
+          total: 31,
+          unit: "files",
+          message: "Creating 31 jobs",
+        },
+      }),
+    ],
+  },
+};
+
+// Live version: the bar and the current file advance the way a real bundle
+// extraction reports them, then settle on the final creating-jobs step.
+function ExtractingProgressDemo() {
+  const total = 31;
+  const files = [
+    "IT23_Ga8_scaled_refseq.bw.gz",
+    "IT23_Gm8_scaled_refseq.bw.gz",
+    "IT23_Gp8_scaled_refseq.bw.gz",
+    "IT26_Ga8_scaled_refseq.bw.gz",
+    "IT26_Gm8_scaled_refseq.bw.gz",
+    "IT26_Gp8_scaled_refseq.bw.gz",
+  ];
+  const [state, setState] = React.useState({ done: 0, creating: false });
+
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      setState((prev) => {
+        if (prev.creating) return prev;
+        const done = Math.min(total, prev.done + 2);
+        return { done, creating: done === total };
+      });
+    }, 300);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const file = files[Math.min(files.length - 1, state.done % files.length)];
+  const progress = state.creating
+    ? {
+        phase: "creating-jobs",
+        percent: 100,
+        current: total,
+        total,
+        unit: "files",
+        message: `Creating ${total} jobs`,
+      }
+    : {
+        phase: "extracting",
+        percent: (state.done / total) * 100,
+        current: state.done,
+        total,
+        unit: "files",
+        message: `Extracting (${state.done}/${total} files)`,
+        details: { file },
+      };
+
+  return (
+    <BundleProcessingPanel
+      jobs={[
+        makeJob({
+          id: 74,
+          type: "JBROWSE.TRACK.BUNDLE",
+          description: "Extract JBrowse2 track bundle",
+          status: "RUNNING",
+          payload: {
+            file_path: "/data/uploads/tcas5.2-tracks-20261001.tar.gz",
+          },
+          progress,
+        }),
+      ]}
+    />
+  );
+}
+
+export const ExtractingProgress: Story = {
+  name: "Extracting — live file count and current file",
+  parameters: { controls: { disable: true } },
+  args: { jobs: [] },
+  render: () => <ExtractingProgressDemo />,
 };
 
 export const MultipleActive: Story = {

@@ -5,31 +5,35 @@ import { signOut } from "@zitadel/astro-auth/client";
 import { Button } from "@/components/ui/button";
 
 function getAvatarChars(value: string) {
-  const words = value.trim().split(" ");
+  const words = value.trim().split(/\s+/);
 
   if (words.length > 1) {
     return words[0][0] + words[1][0];
   }
 
-  if (words[0].length > 1) {
+  if (words[0]?.length > 1) {
     return words[0][0] + words[0][1];
   }
 
-  return words[0][0];
+  return words[0]?.[0] ?? "?";
 }
 
 export default function AvatarMenu({
   email,
   name,
   keycloakAdminUrl,
+  canManageUsers,
 }: {
   email: string;
   name: string;
   keycloakAdminUrl?: string;
+  canManageUsers: boolean;
 }) {
   function onLogout() {
     void signOut({ callbackUrl: "/" });
   }
+
+  const showUserManagement = Boolean(keycloakAdminUrl && canManageUsers);
 
   return (
     <Menu.Root>
@@ -63,7 +67,7 @@ export default function AvatarMenu({
               <Database className="h-4 w-4" />
               Data Management
             </Menu.LinkItem>
-            {keycloakAdminUrl ? (
+            {showUserManagement ? (
               <Menu.LinkItem
                 href={keycloakAdminUrl}
                 target="_blank"
@@ -75,7 +79,9 @@ export default function AvatarMenu({
                 <ExternalLink className="ml-auto h-3.5 w-3.5 text-slate-400" />
               </Menu.LinkItem>
             ) : null}
-            <div className="my-1 h-px bg-slate-100" />
+            {showUserManagement ? (
+              <div className="my-1 h-px bg-slate-100" />
+            ) : null}
             <Menu.Item className="rounded-md outline-none data-[highlighted]:bg-muted">
               <Button
                 type="button"

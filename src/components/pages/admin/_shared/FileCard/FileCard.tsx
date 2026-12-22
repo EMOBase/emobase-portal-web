@@ -4,9 +4,10 @@ import useService from "@/hooks/useService";
 import useUpload from "@/hooks/useUpload";
 import genomicsService from "@/utils/services/genomics";
 import { toastManager } from "@/components/ui/toaster";
-import { ALLOWED_UPLOAD_FILE_TYPES, FileCardBase } from "./FileCardBase";
+import { FileCardBase } from "./FileCardBase";
 import type { FileStatus } from "./FileCardBase";
 import ReplaceFileDialog from "./ReplaceFileDialog";
+import { validateUploadFile } from "./validation";
 
 export const FileCard = ({
   file,
@@ -70,29 +71,17 @@ export const FileCard = ({
     }
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = event.target.files?.[0];
-    if (!selectedFile) return;
-
-    if (!ALLOWED_UPLOAD_FILE_TYPES.has(file.name)) {
+  const handleSelectedFile = async (selectedFile: File) => {
+    const validationError = validateUploadFile(file.name, selectedFile);
+    if (validationError) {
       toastManager.add({
         type: "error",
-        title: `Unsupported upload type: ${file.name}`,
+        title: validationError,
       });
-      resetInput();
       return;
     }
 
-    if (!/\.(gz|gzip)$/i.test(selectedFile.name)) {
-      toastManager.add({
-        type: "error",
-        title: "Only .gz or .gzip files are accepted",
-      });
-      resetInput();
-      return;
-    }
-
-    if (!canUpload) return;
+    if (!canUpload || isUploading) return;
 
     // Replacing an existing single-file upload asks first: the backend
     // deletes the current file as soon as the new upload completes.
@@ -101,7 +90,20 @@ export const FileCard = ({
       return;
     }
 
-    void uploadFile(selectedFile);
+    await uploadFile(selectedFile);
+  };
+
+  const handleFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const selectedFile = event.target.files?.[0];
+    if (!selectedFile) return;
+
+    try {
+      await handleSelectedFile(selectedFile);
+    } finally {
+      resetInput();
+    }
   };
 
   const handleReplaceConfirm = async () => {
@@ -145,6 +147,7 @@ export const FileCard = ({
       canReplace={canReplace}
       onChooseFile={handleChooseFile}
       onReplace={canReplace ? handleChooseFile : undefined}
+      onFileDrop={handleSelectedFile}
       onDelete={canDelete && file.id ? handleDelete : undefined}
       isDeleting={isDeleting}
       cardSize={size}

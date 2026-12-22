@@ -58,7 +58,7 @@ const SearchResultByGene: React.FC<SearchResultByGeneProps> = ({
                       version={version}
                     />
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700 italic">
                     {assembly?.speciesName || species || "-"}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">

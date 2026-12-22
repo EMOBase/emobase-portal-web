@@ -52,16 +52,21 @@ const installSuggestMock = () => {
           ? input.href
           : input.url;
 
-    if (url.includes("/public/versions")) {
-      return jsonResponse([
-        {
-          id: 1,
-          name: "storybook",
-          isDefault: true,
-          status: "READY",
-          createdAt: "2026-01-01T00:00:00Z",
-        },
-      ]);
+    if (url.includes("/versions?")) {
+      return jsonResponse({
+        page: 1,
+        pageSize: 100,
+        total: 1,
+        versions: [
+          {
+            id: 1,
+            name: "storybook",
+            isDefault: true,
+            status: "READY",
+            createdAt: "2026-01-01T00:00:00Z",
+          },
+        ],
+      });
     }
 
     if (!url.includes("/search/_suggest")) {

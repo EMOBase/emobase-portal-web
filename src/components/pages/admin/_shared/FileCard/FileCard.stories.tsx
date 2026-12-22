@@ -24,6 +24,7 @@ const meta = {
   argTypes: {
     onChooseFile: { action: "chooseFile" },
     onReplace: { action: "replace" },
+    onFileDrop: { action: "fileDrop" },
     onDelete: { control: false },
     file: { control: "object" },
     cardSize: { control: "select", options: ["sm", "md"] },
@@ -272,6 +273,7 @@ export const ReadyReplaceable: Story = {
       size: "312 MB",
       id: "file-1",
       fileName: "GCF_000002335.3_Tcas5.2_genomic.fna.gz",
+      displayName: "genomic.fna.gz",
     }),
     canUpload: true,
     canReplace: true,

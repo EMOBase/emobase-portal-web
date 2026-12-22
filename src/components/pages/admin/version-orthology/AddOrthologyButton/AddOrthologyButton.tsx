@@ -8,9 +8,11 @@ import { triggerClassName } from "./styles";
 import type { OnBatchConfirm, OnConfirm } from "./types";
 
 export default function AddOrthologyButton({
+  disabled = false,
   onConfirm,
   onBatchConfirm,
 }: {
+  disabled?: boolean;
   onConfirm?: OnConfirm;
   onBatchConfirm?: OnBatchConfirm;
 }) {
@@ -22,7 +24,11 @@ export default function AddOrthologyButton({
       <Menu.Root>
         <Menu.Trigger
           render={
-            <button type="button" className={triggerClassName}>
+            <button
+              type="button"
+              disabled={disabled}
+              className={triggerClassName}
+            >
               <Plus className="size-4" strokeWidth={2.5} />
               Add Orthology
               <ChevronDown className="size-3.5 text-slate-400" />

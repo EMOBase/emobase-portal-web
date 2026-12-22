@@ -7,12 +7,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getCookie, setCookie, VERSION_COOKIE_NAME } from "@/utils/cookie";
-import genomicsService, {
-  type PublicVersionItem,
-} from "@/utils/services/genomics";
+import genomicsService, { type VersionItem } from "@/utils/services/genomics";
 
-const getDefaultVersion = (versions: PublicVersionItem[]) =>
+const getDefaultVersion = (versions: VersionItem[]) =>
   versions.find((version) => version.isDefault)?.name ?? versions[0]?.name;
 
 /**
@@ -20,25 +19,28 @@ const getDefaultVersion = (versions: PublicVersionItem[]) =>
  * read here because it is a temporary viewing override, not a selection.
  */
 export default function VersionSelector() {
-  const [versions, setVersions] = useState<PublicVersionItem[]>([]);
+  const [versions, setVersions] = useState<VersionItem[]>([]);
   const [selectedVersion, setSelectedVersion] = useState<string>();
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
         const { fetchPublicVersions } = genomicsService();
-        const publicVersions = await fetchPublicVersions();
+        const fetchedVersions = await fetchPublicVersions();
         if (cancelled) return;
-        setVersions(publicVersions);
+        setVersions(fetchedVersions);
 
         const cookieVersion = getCookie(VERSION_COOKIE_NAME);
-        const selected = publicVersions.some((v) => v.name === cookieVersion)
+        const selected = fetchedVersions.some((v) => v.name === cookieVersion)
           ? (cookieVersion as string)
-          : getDefaultVersion(publicVersions);
+          : getDefaultVersion(fetchedVersions);
         setSelectedVersion(selected);
       } catch {
         if (!cancelled) setVersions([]);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
 
@@ -57,7 +59,26 @@ export default function VersionSelector() {
     window.location.assign(`${url.pathname}${url.search}${url.hash}`);
   };
 
-  if (versions.length === 0) return null;
+  if (loading) {
+    return (
+      <div role="status" aria-label="Loading versions">
+        <Skeleton className="h-8 w-32 rounded-(--radius-control)" />
+      </div>
+    );
+  }
+
+  if (versions.length === 0) {
+    return (
+      <button
+        type="button"
+        disabled
+        aria-label="No versions available"
+        className="flex h-8 min-w-32 items-center rounded-(--radius-control) border border-input bg-slate-50 px-2.5 text-xs text-slate-400 disabled:cursor-not-allowed"
+      >
+        No versions
+      </button>
+    );
+  }
 
   return (
     <Select

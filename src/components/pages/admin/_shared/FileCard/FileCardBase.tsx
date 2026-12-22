@@ -1,4 +1,4 @@
-import type * as React from "react";
+import * as React from "react";
 import { Tooltip } from "@base-ui/react/tooltip";
 import {
   AlertCircle,
@@ -19,14 +19,19 @@ import {
   Upload,
 } from "lucide-react";
 
+import { toastManager } from "@/components/ui/toaster";
 import { cn } from "@/utils/classname";
+import { useFileDrop } from "../useFileDrop";
 import { ProgressBar } from "./ProgressBar";
 
 export interface FileStatus {
   id?: string;
+  /** The file type key; it is what the upload sends, so it must not be changed. */
   name: string;
   /** Stored file name, when it differs from the logical type in `name`. */
   fileName?: string;
+  /** What the card shows instead of `name`, e.g. the type with its `.gz` extension. */
+  displayName?: string;
   category: string;
   status:
     | "PENDING"
@@ -83,6 +88,7 @@ export const FileCardBase = ({
   canReplace = false,
   onChooseFile,
   onReplace,
+  onFileDrop,
   onDelete,
   isDeleting = false,
   cardSize = "md",
@@ -96,6 +102,7 @@ export const FileCardBase = ({
   canReplace?: boolean;
   onChooseFile?: () => void;
   onReplace?: () => void;
+  onFileDrop?: (file: File) => void;
   onDelete?: () => void;
   isDeleting?: boolean;
   cardSize?: "sm" | "md";
@@ -107,6 +114,29 @@ export const FileCardBase = ({
   const isDisabled = !isUploading && file.status === "DISABLED";
   const isPaused = !isUploading && file.status === "PAUSED";
 
+  // Only PENDING, PAUSED and ERROR cards expose an upload action. Drop accepts
+  // the same files the upload button / picker would.
+  const isDropEnabled =
+    !!onFileDrop &&
+    canUpload &&
+    !isUploading &&
+    (isPending || isPaused || isError);
+
+  const { isDraggingOver, dropHandlers } = useFileDrop({
+    enabled: isDropEnabled,
+    onDrop: (files) => {
+      if (files.length > 1) {
+        toastManager.add({
+          type: "error",
+          title: "Drop one file at a time",
+        });
+        return;
+      }
+
+      onFileDrop?.(files[0]);
+    },
+  });
+
   const effectiveProgress = isUploading ? uploadProgress : file.progress;
   const effectiveProgressTitle = isUploading
     ? "IN TRANSIT"
@@ -116,10 +146,14 @@ export const FileCardBase = ({
 
   return (
     <div
+      {...dropHandlers}
       className={cn(
-        "flex items-center border border-slate-200 bg-white transition-shadow hover:shadow-sm",
+        "flex items-center border border-slate-200 bg-white transition-[box-shadow,border-color,background-color] hover:shadow-sm",
         cardSize === "sm" ? "gap-4 rounded-lg p-4" : "gap-5 rounded-xl p-5",
         isError && "border-red-100 bg-red-50/30",
+        isDropEnabled &&
+          isDraggingOver &&
+          "border-blue-400 bg-blue-50/40 ring-2 ring-blue-100",
       )}
     >
       {children}
@@ -153,7 +187,7 @@ export const FileCardBase = ({
               cardSize === "sm" && "text-sm",
             )}
           >
-            {file.name}
+            {file.displayName ?? file.name}
           </h3>
           {file.size && !isUploading && (
             <span

@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import Topbar from "../components/layouts/Topbar/index.tsx";
 import VersionOverrideNotice from "@/components/common/VersionOverrideNotice";
+import { hasManageUsersPermission } from "@/utils/keycloak";
 import { getKeycloakAdminConsoleUrl } from "@/utils/url";
 
 interface Props {
@@ -10,8 +11,9 @@ interface Props {
 }
 
 const { title, showVersionSelector = true } = Astro.props;
-const { user } = Astro.locals;
+const { user, session } = Astro.locals;
 const keycloakAdminUrl = getKeycloakAdminConsoleUrl();
+const canManageUsers = hasManageUsersPermission(session?.user?.accessToken);
 ---
 
 <!doctype html>
@@ -35,6 +37,7 @@ const keycloakAdminUrl = getKeycloakAdminConsoleUrl();
       user={user}
       showVersionSelector={showVersionSelector}
       keycloakAdminUrl={keycloakAdminUrl}
+      canManageUsers={canManageUsers}
       client:load
     />
     <VersionOverrideNotice client:load />

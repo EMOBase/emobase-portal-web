@@ -7,7 +7,9 @@ export const JBrowseTrackFileCard = ({
   trackName,
   category,
   selectInDefaultSession,
+  textIndex,
   onComplete,
+  onError,
   size = "sm",
 }: {
   file: File;
@@ -16,7 +18,9 @@ export const JBrowseTrackFileCard = ({
   trackName: string;
   category?: string;
   selectInDefaultSession?: boolean;
+  textIndex?: boolean;
   onComplete: () => void;
+  onError?: (error: unknown) => void;
   size?: "sm" | "md";
 }) => (
   <FileListItem
@@ -28,10 +32,12 @@ export const JBrowseTrackFileCard = ({
       trackName,
       category,
       selectInDefaultSession,
+      textIndex,
     }}
     category={trackName}
     icon="database"
     onComplete={onComplete}
+    onError={onError}
     size={size}
   />
 );

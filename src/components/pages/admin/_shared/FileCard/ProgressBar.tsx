@@ -5,21 +5,29 @@ import { cn } from "@/utils/classname";
 export function ProgressBar({
   progress,
   title,
+  errorTitle,
   theme = "orange",
   showComplete = false,
   showError = false,
   size = "md",
-  leftSlot,
+  afterTitleSlot,
+  errorAction,
 }: {
   progress: number;
   title: string;
+  /** Visible label used instead of `title` when `showError` is set. Without
+      it a failed bar stays label-less (the FileCard behaviour). */
+  errorTitle?: string;
+  /** Replaces the right-hand "ERROR" text with an action (e.g. Try again)
+      when the failure is recoverable. */
+  errorAction?: ReactNode;
   theme?: "orange" | "blue" | "gray" | "red" | "green";
   showComplete?: boolean;
   showError?: boolean;
   size?: "sm" | "md";
-  /** Rendered at the start of the label row (e.g. an error icon with a
-      tooltip) without affecting the track width. */
-  leftSlot?: ReactNode;
+  /** Rendered immediately after the title, e.g. an info icon with details
+      that are too long for the label itself. */
+  afterTitleSlot?: ReactNode;
 }) {
   const barColor =
     theme === "blue"
@@ -52,31 +60,50 @@ export function ProgressBar({
           size === "sm" ? "text-[10px]" : "text-xs",
         )}
       >
-        {/* Left label: only shown when in-progress */}
-        {leftSlot ? (
-          <span className="flex shrink-0 items-center">{leftSlot}</span>
-        ) : null}
-        <span className={cn(title && !showError ? accentColor : "invisible")}>
-          {title || "·"}
-        </span>
-        {/* Right label: ERROR, COMPLETE, or blank */}
-        <span
-          className={cn(
-            showError
-              ? "text-red-500"
+        {/* Left label: title, with an optional icon after it */}
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <span
+            className={cn(
+              "min-w-0 truncate",
+              showError
+                ? errorTitle
+                  ? "text-red-500"
+                  : "invisible"
+                : title
+                  ? accentColor
+                  : "invisible",
+            )}
+            title={showError ? errorTitle : title || undefined}
+          >
+            {(showError ? errorTitle : title) || "·"}
+          </span>
+          {afterTitleSlot ? (
+            <span className="flex shrink-0 items-center">{afterTitleSlot}</span>
+          ) : null}
+        </div>
+        {/* Right label: ERROR, COMPLETE, an action, or blank */}
+        {showError && errorAction ? (
+          <span className="shrink-0">{errorAction}</span>
+        ) : (
+          <span
+            className={cn(
+              "shrink-0",
+              showError
+                ? "text-red-500"
+                : isComplete
+                  ? accentColor
+                  : "text-slate-400",
+            )}
+          >
+            {showError
+              ? "ERROR"
               : isComplete
-                ? accentColor
-                : "text-slate-400",
-          )}
-        >
-          {showError
-            ? "ERROR"
-            : isComplete
-              ? "COMPLETE"
-              : title
-                ? `${progress}%`
-                : ""}
-        </span>
+                ? "COMPLETE"
+                : title
+                  ? `${progress}%`
+                  : ""}
+          </span>
+        )}
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
         <div

@@ -15,6 +15,7 @@ export type UploadInput = {
   trackName?: string;
   category?: string;
   selectInDefaultSession?: boolean;
+  textIndex?: boolean;
   species?: string;
   geneIDKey?: string;
   trimPrefixChars?: number;
@@ -44,6 +45,7 @@ export const upload = async (input: UploadInput): Promise<UploadResponse> => {
     trackName,
     category,
     selectInDefaultSession,
+    textIndex,
     species,
     geneIDKey,
     trimPrefixChars,
@@ -74,6 +76,7 @@ export const upload = async (input: UploadInput): Promise<UploadResponse> => {
         ...(selectInDefaultSession !== undefined
           ? { selectInDefaultSession: selectInDefaultSession.toString() }
           : {}),
+        ...(textIndex !== undefined ? { textIndex: textIndex.toString() } : {}),
         ...(species ? { species } : {}),
         ...(geneIDKey ? { geneIDKey } : {}),
         ...(trimPrefixChars !== undefined

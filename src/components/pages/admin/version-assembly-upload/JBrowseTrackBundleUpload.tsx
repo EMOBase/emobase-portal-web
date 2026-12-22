@@ -15,6 +15,7 @@ export const JBrowseTrackBundleUpload = ({
   file,
   versionName,
   assemblyId,
+  resume = false,
   onProgress,
   onUploaded,
   onFailed,
@@ -22,6 +23,9 @@ export const JBrowseTrackBundleUpload = ({
   file: File;
   versionName: string;
   assemblyId: string | number;
+  /** Retry: let tus resume the previous upload for this file, if the server
+      still has it, instead of sending every byte again. */
+  resume?: boolean;
   onProgress: (progress: number) => void;
   onUploaded: (fileId: string | null) => void;
   onFailed: (error: string) => void;
@@ -36,6 +40,7 @@ export const JBrowseTrackBundleUpload = ({
       // the one it belongs to.
       assembly: assemblyId,
       fileType: "jbrowse.track.bundle",
+      shouldResume: resume,
       onProgress: (percentage) => {
         if (!cancelled) onProgress(Math.round(percentage));
       },

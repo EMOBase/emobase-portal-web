@@ -4,11 +4,9 @@ import useService from "@/hooks/useService";
 import useUpload from "@/hooks/useUpload";
 import genomicsService from "@/utils/services/genomics";
 import { toastManager } from "@/components/ui/toaster";
-import {
-  ALLOWED_UPLOAD_FILE_TYPES,
-  FileCardBase,
-} from "@/components/pages/admin/_shared/FileCard/FileCardBase";
+import { FileCardBase } from "@/components/pages/admin/_shared/FileCard/FileCardBase";
 import type { FileStatus } from "@/components/pages/admin/_shared/FileCard/FileCardBase";
+import { validateUploadFile } from "@/components/pages/admin/_shared/FileCard/validation";
 import GffUpload, { type GffMappingConfirmData } from "../GffUpload";
 
 export const GffFileCard = ({
@@ -40,29 +38,27 @@ export const GffFileCard = ({
     fileInputRef.current?.click();
   };
 
+  const stageSelectedFile = (selectedFile: File) => {
+    const validationError = validateUploadFile(file.name, selectedFile);
+    if (validationError) {
+      toastManager.add({
+        type: "error",
+        title: validationError,
+      });
+      return;
+    }
+
+    if (!canUpload || isUploading) return;
+
+    setGffFileToUpload(selectedFile);
+  };
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
 
-    if (!ALLOWED_UPLOAD_FILE_TYPES.has(file.name)) {
-      toastManager.add({
-        type: "error",
-        title: `Unsupported upload type: ${file.name}`,
-      });
-      event.target.value = "";
-      return;
-    }
-
-    if (!/\.(gz|gzip)$/i.test(selectedFile.name)) {
-      toastManager.add({
-        type: "error",
-        title: "Only .gz or .gzip files are accepted",
-      });
-      event.target.value = "";
-      return;
-    }
-
-    setGffFileToUpload(selectedFile);
+    stageSelectedFile(selectedFile);
+    event.target.value = "";
   };
 
   const handleGffMappingConfirm = async (
@@ -130,6 +126,7 @@ export const GffFileCard = ({
       canReplace={canReplace}
       onChooseFile={handleChooseFile}
       onReplace={canReplace ? handleChooseFile : undefined}
+      onFileDrop={stageSelectedFile}
       onDelete={canDelete && file.id ? handleDelete : undefined}
       isDeleting={isDeleting}
       cardSize={size}

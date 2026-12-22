@@ -11,6 +11,7 @@ export const FileListItem = ({
   category,
   icon,
   onComplete,
+  onError,
   size = "sm",
 }: {
   file: File;
@@ -18,6 +19,7 @@ export const FileListItem = ({
   category: string;
   icon: string;
   onComplete: () => void;
+  onError?: (error: unknown) => void;
   size?: "sm" | "md";
 }) => {
   const { upload, progress, isUploading, error } = useUpload();
@@ -42,6 +44,7 @@ export const FileListItem = ({
             type: "error",
             title: `Failed to upload ${file.name}`,
           });
+          onError?.(err);
         }
       });
 

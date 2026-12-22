@@ -11,7 +11,7 @@ const meta = {
   args: {
     status: "READY",
     isDefault: false,
-    pending: null,
+    busy: false,
     onRelease: () => {},
     onSync: () => {},
   },
@@ -26,10 +26,7 @@ const meta = {
         "MISSING_REQUIRED_FILE",
       ],
     },
-    pending: {
-      control: "select",
-      options: [null, "release", "sync"],
-    },
+    busy: { control: "boolean" },
   },
 } satisfies Meta<typeof VersionActionButton>;
 
@@ -40,17 +37,17 @@ export const SetAsDefault: Story = {
   name: "Set as Default (READY, not default)",
 };
 
+export const SetAsDefaultStarted: Story = {
+  name: "Set as Default started (PROCESSING)",
+  args: { status: "PROCESSING", busy: true },
+};
+
 export const Sync: Story = {
   name: "Sync (is default)",
   args: { isDefault: true },
 };
 
-export const Releasing: Story = {
-  name: "Releasing (pending)",
-  args: { pending: "release" },
-};
-
 export const Syncing: Story = {
-  name: "Syncing (pending)",
-  args: { isDefault: true, pending: "sync" },
+  name: "Syncing (status PROCESSING after sync started)",
+  args: { status: "PROCESSING", isDefault: true, busy: true },
 };

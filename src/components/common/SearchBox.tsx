@@ -24,16 +24,18 @@ type SearchBoxProps = {
   className?: string;
   inputClassName?: string;
   placeholder?: string;
+  autoFocus?: boolean;
 };
 
 const SUGGEST_DEBOUNCE_MS = 250;
-const DEFAULT_PLACEHOLDER = "Search by gene ID (e.g. TC006123)";
+const DEFAULT_PLACEHOLDER = "Search by gene ID (e.g. TC001593)";
 
 export default function SearchBox({
   variant = "hero",
   className,
   inputClassName,
   placeholder,
+  autoFocus = false,
 }: SearchBoxProps) {
   const isTopbar = variant === "topbar";
   const listId = useId();
@@ -170,6 +172,7 @@ export default function SearchBox({
             type="text"
             value={query}
             autoComplete="off"
+            autoFocus={autoFocus}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleKeyDown}
             role="combobox"
@@ -194,9 +197,10 @@ export default function SearchBox({
               <InputGroupButton
                 type="submit"
                 variant="default"
-                className="h-12 px-8 font-semibold rounded-lg shadow-sm text-base"
+                className="h-12 w-12 px-0 sm:w-auto sm:px-8 font-semibold rounded-lg shadow-sm text-base"
               >
-                Search
+                <span className="hidden sm:inline">Search</span>
+                <Search aria-hidden="true" className="size-5 sm:hidden" />
               </InputGroupButton>
             </InputGroupAddon>
           )}

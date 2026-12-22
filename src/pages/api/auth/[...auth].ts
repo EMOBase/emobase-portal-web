@@ -32,7 +32,16 @@ const requestUsesHttps = (request: Request): boolean => {
 const handler = async ({ request }: { request: Request }) => {
   const url = new URL(request.url);
 
-  if (requestUsesHttps(request)) {
+  // Auth.js builds provider sign-in/callback URLs and logout redirects from
+  // this origin. Astro replaces an untrusted Host with localhost:<serverPort>
+  // (for example behind a local proxy on another port), so use the configured
+  // public origin when one is set.
+  const publicServer = getEnv("PUBLIC_SERVER") || getEnv("AUTH_URL");
+  if (publicServer) {
+    const publicUrl = new URL(publicServer);
+    url.protocol = publicUrl.protocol;
+    url.host = publicUrl.host;
+  } else if (requestUsesHttps(request)) {
     url.protocol = "https:";
   }
 
