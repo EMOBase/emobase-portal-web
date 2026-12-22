@@ -81,11 +81,7 @@ function DialogFooter({
     <div className={cn("shrink-0 px-8 pb-8", className)} {...props}>
       {/* The divider is inset like the original footer inside the popup
           padding, not a full-width band. */}
-      <div
-        className={cn(
-          divider ? "border-t border-slate-100 pt-6" : "pt-0",
-        )}
-      >
+      <div className={cn(divider ? "border-t border-slate-100 pt-6" : "pt-0")}>
         {children}
       </div>
     </div>
@@ -122,8 +118,15 @@ function DialogDescription({
 function DialogClose({
   className,
   children,
+  render,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Close>) {
+  if (render) {
+    return (
+      <DialogPrimitive.Close render={render} className={className} {...props} />
+    );
+  }
+
   return (
     <DialogPrimitive.Close
       className={cn(

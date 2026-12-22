@@ -10,6 +10,9 @@ export const FileListItem = ({
   uploadArgs,
   category,
   icon,
+  displayName,
+  subtitle,
+  categoryPill,
   onComplete,
   onError,
   size = "sm",
@@ -18,6 +21,9 @@ export const FileListItem = ({
   uploadArgs: Omit<UploadInput, "file" | "onProgress">;
   category: string;
   icon: string;
+  displayName?: string;
+  subtitle?: string;
+  categoryPill?: boolean;
   onComplete: () => void;
   onError?: (error: unknown) => void;
   size?: "sm" | "md";
@@ -58,6 +64,9 @@ export const FileListItem = ({
     <FileCardBase
       file={{
         name: file.name,
+        displayName,
+        subtitle,
+        categoryPill,
         category,
         icon,
         status: error ? "ERROR" : "UPLOADING",

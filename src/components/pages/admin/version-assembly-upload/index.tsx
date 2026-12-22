@@ -7,11 +7,13 @@ import AddJBrowseTrackButton, {
 } from "./AddJBrowseTrackButton";
 import { JBrowseTrackBundleUpload } from "./JBrowseTrackBundleUpload";
 import { GffFileCard, JBrowseTrackFileCard, SynonymFileCard } from "./FileCard";
+import { getTrackMetadata } from "./FileCard/trackMetadata";
 import { BundleProcessingPanel } from "../_shared/BundleProcessingPanel";
 import { ErrorState, errorMessage } from "../_shared/ErrorState";
 import {
   FileCard,
   FileCardSkeleton,
+  toFileDetails,
   type FileStatus,
 } from "../_shared/FileCard";
 import {
@@ -31,6 +33,7 @@ import genomicsService, {
 import useAsyncData from "@/hooks/useAsyncData";
 import useService from "@/hooks/useService";
 import { formatBytes } from "@/utils/format";
+import { uploadedFileDownloadUrl } from "@/utils/url";
 
 type MainFileConfig = {
   category: string;
@@ -162,6 +165,13 @@ export default function VersionAssemblyUpload({
         error,
         size: fileDetail ? formatBytes(fileDetail.fileSize) : "",
         theme: status === "READY" ? "blue" : "orange",
+        downloadHref:
+          fileDetail?.uploadStatus === "COMPLETED"
+            ? uploadedFileDownloadUrl(fileDetail.filePath)
+            : undefined,
+        details: fileDetail
+          ? toFileDetails(fileDetail, { fileType: fileName })
+          : undefined,
       };
     });
   }, [versionFiles]);
@@ -173,11 +183,17 @@ export default function VersionAssemblyUpload({
       const { status, progress, progressTitle, error } =
         computeFileStatus(fileDetail);
       const fileName = fileDetail.filePath.split("/").pop() || "jbrowse.track";
+      const track = getTrackMetadata(fileDetail);
+
+      const trackName = track.trackName;
 
       return {
         id: fileDetail.id,
         name: fileName,
-        category: "JBrowse2 Track",
+        fileName,
+        subtitle: trackName && trackName !== fileName ? trackName : undefined,
+        categoryPill: true,
+        category: track.category ?? "",
         icon: "database",
         status,
         progress,
@@ -185,6 +201,17 @@ export default function VersionAssemblyUpload({
         error,
         size: formatBytes(fileDetail.fileSize),
         theme: status === "READY" ? "blue" : "orange",
+        downloadHref:
+          fileDetail.uploadStatus === "COMPLETED"
+            ? uploadedFileDownloadUrl(fileDetail.filePath)
+            : undefined,
+        details: toFileDetails(fileDetail, {
+          fileType: "jbrowse.track",
+          trackName,
+          category: track.category,
+          selectInDefaultSession: track.selectInDefaultSession,
+          textIndex: track.textIndex,
+        }),
       };
     });
   }, [versionFiles]);
@@ -209,6 +236,11 @@ export default function VersionAssemblyUpload({
         error,
         size: formatBytes(fileDetail.fileSize),
         theme: status === "READY" ? "blue" : "orange",
+        downloadHref:
+          fileDetail.uploadStatus === "COMPLETED"
+            ? uploadedFileDownloadUrl(fileDetail.filePath)
+            : undefined,
+        details: toFileDetails(fileDetail, { fileType: "species.synonym" }),
       };
     });
   }, [versionFiles]);
@@ -470,9 +502,7 @@ export default function VersionAssemblyUpload({
                   {jbrowseTrackUploads.length > 1 ? (
                     <p className="px-1 text-xs text-slate-400">
                       {jbrowseTrackUploads.length - 1} more track{" "}
-                      {jbrowseTrackUploads.length - 1 === 1
-                        ? "file"
-                        : "files"}{" "}
+                      {jbrowseTrackUploads.length - 1 === 1 ? "file" : "files"}{" "}
                       queued
                     </p>
                   ) : null}
@@ -599,10 +629,7 @@ export default function VersionAssemblyUpload({
           {pendingTrackFiles ? (
             <BatchTrackDropDialog
               key={pendingTrackFiles
-                .map(
-                  (file) =>
-                    `${file.name}-${file.size}-${file.lastModified}`,
-                )
+                .map((file) => `${file.name}-${file.size}-${file.lastModified}`)
                 .join("|")}
               open
               files={pendingTrackFiles}

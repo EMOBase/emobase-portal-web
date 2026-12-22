@@ -34,8 +34,10 @@ export const JBrowseTrackFileCard = ({
       selectInDefaultSession,
       textIndex,
     }}
-    category={trackName}
+    category={category ?? ""}
+    categoryPill
     icon="database"
+    subtitle={trackName}
     onComplete={onComplete}
     onError={onError}
     size={size}

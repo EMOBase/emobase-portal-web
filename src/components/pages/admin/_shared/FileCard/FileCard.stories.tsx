@@ -340,17 +340,60 @@ export const Disabled: Story = {
 };
 
 export const ReadyDeletable: Story = {
-  name: "Ready — listed file with delete",
+  name: "Ready — track with file name, track name, download and delete",
   args: {
     file: makeFile({
-      name: "genes.gff.gz",
-      category: "JBrowse2 Track",
+      name: "coverage.bw.gz",
+      fileName: "coverage.bw.gz",
+      subtitle: "RNA-seq coverage",
+      categoryPill: true,
+      category: "RNA-seq",
       icon: "database",
       status: "READY",
       progress: 100,
       theme: "blue",
       size: "8.4 MB",
       id: "file-5",
+      downloadHref: "#",
+      details: {
+        fileType: "jbrowse.track",
+        uploadStatus: "COMPLETED",
+        createdAt: "2026-12-22T10:00:00Z",
+        createdBy: "admin",
+        trackName: "RNA-seq coverage",
+        category: "RNA-seq",
+        selectInDefaultSession: true,
+        textIndex: false,
+        jobs: [
+          {
+            type: "JBROWSE.TRACK",
+            description: "Process JBrowse2 track",
+            status: "DONE",
+          },
+        ],
+      },
+    }),
+    onDelete: () => {},
+    cardSize: "sm",
+  },
+};
+
+export const ReadyTrackNoCategory: Story = {
+  name: "Ready — track without category",
+  args: {
+    file: makeFile({
+      name: "coverage.bw.gz",
+      fileName: "coverage.bw.gz",
+      subtitle: "RNA-seq coverage",
+      categoryPill: true,
+      category: "",
+      icon: "database",
+      status: "READY",
+      progress: 100,
+      theme: "blue",
+      size: "8.4 MB",
+      id: "file-9",
+      downloadHref: "#",
     }),
     onDelete: () => {},
     cardSize: "sm",
@@ -362,7 +405,10 @@ export const ProcessingTrack: Story = {
   args: {
     file: makeFile({
       name: "genes.gff.gz",
-      category: "JBrowse2 Track",
+      fileName: "genes.gff.gz",
+      subtitle: "Gene models",
+      categoryPill: true,
+      category: "Genes",
       icon: "database",
       status: "PROCESSING",
       progress: 40,
@@ -370,6 +416,7 @@ export const ProcessingTrack: Story = {
       theme: "orange",
       size: "8.4 MB",
       id: "file-6",
+      downloadHref: "#",
     }),
     onDelete: () => {},
     cardSize: "sm",
@@ -381,7 +428,10 @@ export const ErrorTrack: Story = {
   args: {
     file: makeFile({
       name: "genes.gff.gz",
-      category: "JBrowse2 Track",
+      fileName: "genes.gff.gz",
+      subtitle: "Gene models",
+      categoryPill: true,
+      category: "Genes",
       icon: "database",
       status: "ERROR",
       progress: 100,
@@ -389,6 +439,7 @@ export const ErrorTrack: Story = {
       theme: "orange",
       size: "8.4 MB",
       id: "file-8",
+      downloadHref: "#",
     }),
     onDelete: () => {},
     cardSize: "sm",

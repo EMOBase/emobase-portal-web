@@ -12,22 +12,38 @@ import { OrthologyBundleUpload } from "./OrthologyBundleUpload";
 import { BundleProcessingPanel } from "../_shared/BundleProcessingPanel";
 import { ErrorState, errorMessage } from "../_shared/ErrorState";
 import { FileCardSkeleton } from "../_shared/FileCard";
-import {
-  isBundleArchive,
-  isGzipFile,
-} from "../_shared/FileCard/validation";
+import { isBundleArchive, isGzipFile } from "../_shared/FileCard/validation";
 import { FileDropZone } from "../_shared/FileDropZone";
 import { POLL_INTERVAL_MS } from "../_shared/polling";
 import { useBundleUploads } from "../_shared/useBundleUploads";
 import { toastManager } from "@/components/ui/toaster";
 import {
   FileCard,
+  toFileDetails,
   type FileStatus,
 } from "@/components/pages/admin/_shared/FileCard";
 import genomicsService, { type FileDetail } from "@/utils/services/genomics";
 import useAsyncData from "@/hooks/useAsyncData";
 import useService from "@/hooks/useService";
 import { formatBytes } from "@/utils/format";
+import { uploadedFileDownloadUrl } from "@/utils/url";
+
+function getOrthologyMetadata(fileDetail: FileDetail): {
+  order?: number;
+  algorithm?: string;
+} {
+  const payload = fileDetail.jobs?.find(
+    (job) => job.type === "ORTHOLOGY.TSV",
+  )?.payload;
+  const algorithm =
+    typeof payload?.algorithm === "string" && payload.algorithm.trim()
+      ? payload.algorithm.trim()
+      : undefined;
+  return {
+    order: typeof payload?.order === "number" ? payload.order : undefined,
+    algorithm,
+  };
+}
 
 function computeFileStatus(fileDetail: FileDetail): {
   status: FileStatus["status"];
@@ -121,6 +137,7 @@ export default function VersionOrthology({
       const { status, progress, progressTitle, error } =
         computeFileStatus(fileDetail);
       const fileName = fileDetail.filePath.split("/").pop() || "orthology.tsv";
+      const orthology = getOrthologyMetadata(fileDetail);
 
       return {
         id: fileDetail.id,
@@ -133,6 +150,15 @@ export default function VersionOrthology({
         error,
         size: formatBytes(fileDetail.fileSize),
         theme: status === "READY" ? "blue" : "orange",
+        downloadHref:
+          fileDetail.uploadStatus === "COMPLETED"
+            ? uploadedFileDownloadUrl(fileDetail.filePath)
+            : undefined,
+        details: toFileDetails(fileDetail, {
+          fileType: "orthology.tsv",
+          order: orthology.order,
+          algorithm: orthology.algorithm,
+        }),
       };
     });
   }, [data]);

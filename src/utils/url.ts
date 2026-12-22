@@ -114,6 +114,23 @@ export const assemblyDownloadUrl = (
     `emobase-genomics/${encodeURIComponent(versionName)}/${encodeURIComponent(dirName)}/`,
   );
 
+/** Download URL for a file uploaded to the genomics service. */
+export const uploadedFileDownloadUrl = (
+  filePath?: string | null,
+): string | undefined => {
+  if (!filePath) return undefined;
+  const normalized = filePath
+    .replace(/\\/g, "/")
+    .replace(/^\.\//, "")
+    .replace(/^\/+/, "");
+  const prefix = "public/uploads/";
+  if (!normalized.startsWith(prefix)) return undefined;
+  const relative = normalized.slice(prefix.length);
+  if (!relative) return undefined;
+  const encoded = relative.split("/").map(encodeURIComponent).join("/");
+  return downloadUrl(`emobase-genomics/${encoded}`);
+};
+
 export const assemblyImageUrl = (
   imagePath?: string | null,
 ): string | undefined => {

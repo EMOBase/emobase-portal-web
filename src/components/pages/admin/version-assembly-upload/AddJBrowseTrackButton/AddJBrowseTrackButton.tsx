@@ -41,7 +41,7 @@ export default function AddJBrowseTrackButton({
             sideOffset={8}
             className="z-50 outline-none"
           >
-            <Menu.Popup className="min-w-56 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg">
+            <Menu.Popup className="min-w-48 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg">
               <Menu.Item
                 onClick={() => setSingleOpen(true)}
                 className="flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-slate-700 outline-none data-[highlighted]:bg-muted"
