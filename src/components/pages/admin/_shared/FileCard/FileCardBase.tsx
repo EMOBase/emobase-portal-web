@@ -28,6 +28,8 @@ export interface FileStatus {
   id?: string;
   /** The file type key; it is what the upload sends, so it must not be changed. */
   name: string;
+  /** Stored file name, when it differs from the logical type in `name`. */
+  fileName?: string;
   /** What the card shows instead of `name`, e.g. the type with its `.gz` extension. */
   displayName?: string;
   category: string;
@@ -83,7 +85,9 @@ export const FileCardBase = ({
   isUploading,
   uploadProgress,
   canUpload = false,
+  canReplace = false,
   onChooseFile,
+  onReplace,
   onFileDrop,
   onDelete,
   isDeleting = false,
@@ -94,7 +98,10 @@ export const FileCardBase = ({
   isUploading: boolean;
   uploadProgress: number;
   canUpload?: boolean;
+  /** Show the replace action on a READY card (single-file types only). */
+  canReplace?: boolean;
   onChooseFile?: () => void;
+  onReplace?: () => void;
   onFileDrop?: (file: File) => void;
   onDelete?: () => void;
   isDeleting?: boolean;
@@ -297,19 +304,63 @@ export const FileCardBase = ({
                 isError ||
                 isPaused ||
                 file.status === "UPLOADING") && (
-                <button
-                  onClick={onDelete}
-                  disabled={isDeleting}
-                  className="text-slate-300 transition-colors hover:text-red-500 disabled:opacity-50"
-                  title="Delete file"
-                >
-                  <Trash2 className="size-4" />
-                </button>
+                <Tooltip.Provider>
+                  <Tooltip.Root>
+                    <Tooltip.Trigger
+                      type="button"
+                      onClick={onDelete}
+                      disabled={isDeleting}
+                      aria-label="Delete file"
+                      className="text-slate-300 transition-colors hover:text-red-500 disabled:opacity-50"
+                    >
+                      <Trash2 className="size-4" />
+                    </Tooltip.Trigger>
+                    <Tooltip.Portal>
+                      <Tooltip.Positioner
+                        side="top"
+                        sideOffset={6}
+                        className="z-50"
+                      >
+                        <Tooltip.Popup className="max-w-xs break-words rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-md outline-none">
+                          Delete file
+                        </Tooltip.Popup>
+                      </Tooltip.Positioner>
+                    </Tooltip.Portal>
+                  </Tooltip.Root>
+                </Tooltip.Provider>
               )}
           </div>
         ) : (
           !isDisabled && (
-            <div className="flex w-32 shrink-0 justify-end">
+            <div className="flex w-32 shrink-0 items-center justify-end gap-2">
+              {/* Kept inside the fixed-width status slot so the progress bar
+                  keeps the same width as in PROCESSING and does not jump when
+                  the upload completes. */}
+              {isReady && canReplace && onReplace ? (
+                <Tooltip.Provider>
+                  <Tooltip.Root>
+                    <Tooltip.Trigger
+                      type="button"
+                      onClick={onReplace}
+                      aria-label={`Replace ${file.name}`}
+                      className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                    >
+                      <RefreshCw className="size-4" />
+                    </Tooltip.Trigger>
+                    <Tooltip.Portal>
+                      <Tooltip.Positioner
+                        side="top"
+                        sideOffset={6}
+                        className="z-50"
+                      >
+                        <Tooltip.Popup className="max-w-xs break-words rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white shadow-md outline-none">
+                          Replace {file.name}
+                        </Tooltip.Popup>
+                      </Tooltip.Positioner>
+                    </Tooltip.Portal>
+                  </Tooltip.Root>
+                </Tooltip.Provider>
+              ) : null}
               <span
                 className={cn(
                   "rounded-sm px-4 py-1 text-xs font-bold whitespace-nowrap uppercase tracking-widest",

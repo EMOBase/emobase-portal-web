@@ -151,6 +151,7 @@ export default function VersionAssemblyUpload({
       return {
         id: fileDetail?.id,
         name: fileName,
+        fileName: fileDetail?.filePath.split("/").pop(),
         // Uploads must be gzip, so show the name the file is expected to have.
         displayName: `${fileName}.gz`,
         category: config.category,
@@ -389,6 +390,7 @@ export default function VersionAssemblyUpload({
                       file={file}
                       versionName={versionName}
                       assemblyId={assemblyId}
+                      canReplace
                       onRefresh={refresh}
                     />
                   ) : (
@@ -397,6 +399,7 @@ export default function VersionAssemblyUpload({
                       file={file}
                       versionName={versionName}
                       assemblyId={assemblyId}
+                      canReplace
                       onRefresh={refresh}
                     />
                   ),

@@ -6,6 +6,7 @@ import genomicsService from "@/utils/services/genomics";
 import { toastManager } from "@/components/ui/toaster";
 import { FileCardBase } from "./FileCardBase";
 import type { FileStatus } from "./FileCardBase";
+import ReplaceFileDialog from "./ReplaceFileDialog";
 import { validateUploadFile } from "./validation";
 
 export const FileCard = ({
@@ -13,6 +14,7 @@ export const FileCard = ({
   versionName,
   assemblyId,
   canDelete,
+  canReplace = false,
   onRefresh,
   size = "md",
 }: {
@@ -20,12 +22,15 @@ export const FileCard = ({
   versionName?: string;
   assemblyId?: string | number;
   canDelete?: boolean;
+  /** Offer the replace action on a READY single-file card. */
+  canReplace?: boolean;
   onRefresh?: () => void;
   size?: "sm" | "md";
 }) => {
   const { deleteUploadFile } = useService(genomicsService);
   const { upload, progress: uploadProgress, isUploading } = useUpload();
   const [isDeleting, setIsDeleting] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const canUpload = !!versionName && assemblyId !== undefined;
@@ -34,17 +39,12 @@ export const FileCard = ({
     fileInputRef.current?.click();
   };
 
-  const handleSelectedFile = async (selectedFile: File) => {
-    const validationError = validateUploadFile(file.name, selectedFile);
-    if (validationError) {
-      toastManager.add({
-        type: "error",
-        title: validationError,
-      });
-      return;
-    }
+  const resetInput = () => {
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
-    if (!canUpload || isUploading) return;
+  const uploadFile = async (selectedFile: File) => {
+    if (!canUpload) return;
 
     try {
       await upload({
@@ -64,8 +64,33 @@ export const FileCard = ({
       toastManager.add({
         type: "error",
         title: `Failed to upload ${selectedFile.name}`,
+        description: error instanceof Error ? error.message : undefined,
       });
+    } finally {
+      resetInput();
     }
+  };
+
+  const handleSelectedFile = async (selectedFile: File) => {
+    const validationError = validateUploadFile(file.name, selectedFile);
+    if (validationError) {
+      toastManager.add({
+        type: "error",
+        title: validationError,
+      });
+      return;
+    }
+
+    if (!canUpload || isUploading) return;
+
+    // Replacing an existing single-file upload asks first: the backend
+    // deletes the current file as soon as the new upload completes.
+    if (file.status === "READY") {
+      setPendingFile(selectedFile);
+      return;
+    }
+
+    await uploadFile(selectedFile);
   };
 
   const handleFileChange = async (
@@ -77,8 +102,20 @@ export const FileCard = ({
     try {
       await handleSelectedFile(selectedFile);
     } finally {
-      event.target.value = "";
+      resetInput();
     }
+  };
+
+  const handleReplaceConfirm = async () => {
+    const selectedFile = pendingFile;
+    if (!selectedFile) return;
+    setPendingFile(null);
+    await uploadFile(selectedFile);
+  };
+
+  const handleReplaceCancel = () => {
+    setPendingFile(null);
+    resetInput();
   };
 
   const handleDelete = async () => {
@@ -107,7 +144,9 @@ export const FileCard = ({
       isUploading={isUploading}
       uploadProgress={uploadProgress}
       canUpload={canUpload}
+      canReplace={canReplace}
       onChooseFile={handleChooseFile}
+      onReplace={canReplace ? handleChooseFile : undefined}
       onFileDrop={handleSelectedFile}
       onDelete={canDelete && file.id ? handleDelete : undefined}
       isDeleting={isDeleting}
@@ -119,6 +158,14 @@ export const FileCard = ({
         className="hidden"
         accept=".gz,.gzip"
         onChange={handleFileChange}
+      />
+      <ReplaceFileDialog
+        open={pendingFile !== null}
+        currentName={file.fileName}
+        newName={pendingFile?.name ?? ""}
+        fileType={file.name}
+        onConfirm={handleReplaceConfirm}
+        onCancel={handleReplaceCancel}
       />
     </FileCardBase>
   );

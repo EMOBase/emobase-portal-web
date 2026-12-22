@@ -19,9 +19,11 @@ const meta = {
     isUploading: false,
     uploadProgress: 0,
     canUpload: false,
+    canReplace: false,
   },
   argTypes: {
     onChooseFile: { action: "chooseFile" },
+    onReplace: { action: "replace" },
     onFileDrop: { action: "fileDrop" },
     onDelete: { control: false },
     file: { control: "object" },
@@ -90,6 +92,8 @@ export const AllCases: Story = {
         })}
         isUploading={false}
         uploadProgress={0}
+        canReplace
+        onReplace={() => {}}
       />
       <FileCardBase
         file={makeFile({
@@ -256,6 +260,24 @@ export const Ready: Story = {
       id: "file-1",
     }),
     canUpload: true,
+  },
+};
+
+export const ReadyReplaceable: Story = {
+  name: "Ready — replace action",
+  args: {
+    file: makeFile({
+      status: "READY",
+      progress: 100,
+      theme: "blue",
+      size: "312 MB",
+      id: "file-1",
+      fileName: "GCF_000002335.3_Tcas5.2_genomic.fna.gz",
+      displayName: "genomic.fna.gz",
+    }),
+    canUpload: true,
+    canReplace: true,
+    onReplace: () => {},
   },
 };
 

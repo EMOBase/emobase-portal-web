@@ -14,6 +14,7 @@ export const GffFileCard = ({
   versionName,
   assemblyId,
   canDelete,
+  canReplace = false,
   onRefresh,
   size = "md",
 }: {
@@ -21,6 +22,7 @@ export const GffFileCard = ({
   versionName?: string;
   assemblyId?: string | number;
   canDelete?: boolean;
+  canReplace?: boolean;
   onRefresh?: () => void;
   size?: "sm" | "md";
 }) => {
@@ -121,7 +123,9 @@ export const GffFileCard = ({
       isUploading={isUploading}
       uploadProgress={uploadProgress}
       canUpload={canUpload}
+      canReplace={canReplace}
       onChooseFile={handleChooseFile}
+      onReplace={canReplace ? handleChooseFile : undefined}
       onFileDrop={stageSelectedFile}
       onDelete={canDelete && file.id ? handleDelete : undefined}
       isDeleting={isDeleting}
@@ -137,6 +141,9 @@ export const GffFileCard = ({
       <GffUpload
         file={gffFileToUpload}
         isOpen={gffFileToUpload !== null}
+        isReplacing={file.status === "READY"}
+        currentFileName={file.fileName}
+        newFileName={gffFileToUpload?.name}
         onConfirm={handleGffMappingConfirm}
         onClose={() => {
           setGffFileToUpload(null);
