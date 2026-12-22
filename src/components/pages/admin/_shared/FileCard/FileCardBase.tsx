@@ -57,12 +57,12 @@ export interface FileStatus {
   fileName?: string;
   /** What the card shows instead of `name`, e.g. the type with its `.gz` extension. */
   displayName?: string;
-  /** Secondary line under the title, e.g. the track's actual file name. */
+  /** Secondary line under the title, e.g. the track name. */
   subtitle?: string;
+  /** Short label before the subtitle, e.g. "Track:". */
+  subtitleLabel?: string;
   /** Where the stored file can be downloaded from, when it is downloadable. */
   downloadHref?: string;
-  /** Show the category as a compact pill next to the subtitle. */
-  categoryPill?: boolean;
   /** Full file information shown in the details dialog. */
   details?: FileDetailsData;
   category: string;
@@ -351,45 +351,24 @@ export const FileCardBase = ({
             </Tooltip.Provider>
           )}
         </div>
-        {subtitle || (file.categoryPill && file.category) ? (
+        {subtitle ? (
           <div className="mt-0.5 flex min-w-0 items-center gap-2">
-            {subtitle ? (
-              file.categoryPill ? (
-                <span className="flex min-w-0 items-center gap-1">
-                  <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                    Track:
-                  </span>
-                  <span
-                    className={cn(
-                      "truncate text-slate-500",
-                      cardSize === "sm" ? "text-xs" : "text-sm",
-                    )}
-                    title={subtitle}
-                  >
-                    {subtitle}
-                  </span>
+            <span className="flex min-w-0 items-center gap-1">
+              {file.subtitleLabel ? (
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  {file.subtitleLabel}
                 </span>
-              ) : (
-                <span
-                  className={cn(
-                    "truncate text-slate-500",
-                    cardSize === "sm" ? "text-xs" : "text-sm",
-                  )}
-                  title={subtitle}
-                >
-                  {subtitle}
-                </span>
-              )
-            ) : null}
-            {file.categoryPill && file.category ? (
+              ) : null}
               <span
-                className="max-w-[50%] shrink-0 truncate rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-slate-500"
-                title={`Category: ${file.category}`}
+                className={cn(
+                  "truncate text-slate-500",
+                  cardSize === "sm" ? "text-xs" : "text-sm",
+                )}
+                title={subtitle}
               >
-                <span className="font-medium text-slate-400">Category:</span>{" "}
-                <span className="uppercase">{file.category}</span>
+                {subtitle}
               </span>
-            ) : null}
+            </span>
           </div>
         ) : file.category ? (
           <p

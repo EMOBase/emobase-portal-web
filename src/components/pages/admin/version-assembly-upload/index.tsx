@@ -194,8 +194,8 @@ export default function VersionAssemblyUpload({
         name: fileName,
         fileName,
         subtitle: trackName && trackName !== fileName ? trackName : undefined,
-        categoryPill: true,
-        category: track.category ?? "",
+        subtitleLabel: "Track:",
+        category: "",
         icon: "database",
         status,
         progress,
@@ -364,6 +364,50 @@ export default function VersionAssemblyUpload({
   const visibleTrackFiles = jbrowseTrackFiles.filter(
     (file) => !(file.status === "PAUSED" && pendingTrackNames.has(file.name)),
   );
+  const trackGroups = React.useMemo(() => {
+    const groups = new Map<string, FileStatus[]>();
+    const uncategorized: FileStatus[] = [];
+    const collator = new Intl.Collator("en", {
+      sensitivity: "base",
+      numeric: true,
+    });
+
+    for (const track of visibleTrackFiles) {
+      const category = track.details?.category?.trim();
+      if (!category) {
+        uncategorized.push(track);
+        continue;
+      }
+      const files = groups.get(category);
+      if (files) {
+        files.push(track);
+      } else {
+        groups.set(category, [track]);
+      }
+    }
+
+    const byStableTrackOrder = (a: FileStatus, b: FileStatus) => {
+      const aName = a.details?.trackName ?? a.fileName ?? a.name;
+      const bName = b.details?.trackName ?? b.fileName ?? b.name;
+      return (
+        collator.compare(aName, bName) ||
+        collator.compare(a.id ?? a.name, b.id ?? b.name)
+      );
+    };
+
+    const grouped = Array.from(groups, ([category, files]) => ({
+      category,
+      files: files.sort(byStableTrackOrder),
+    })).sort((a, b) => collator.compare(a.category, b.category));
+
+    if (uncategorized.length > 0) {
+      grouped.push({
+        category: "",
+        files: uncategorized.sort(byStableTrackOrder),
+      });
+    }
+    return grouped;
+  }, [visibleTrackFiles]);
   const visibleSynonymFiles = synonymFiles.filter(
     (file) => !(file.status === "PAUSED" && pendingSynonymNames.has(file.name)),
   );
@@ -509,15 +553,37 @@ export default function VersionAssemblyUpload({
                     </p>
                   ) : null}
 
-                  {visibleTrackFiles.map((track) => (
-                    <FileCard
-                      key={track.id}
-                      file={track}
-                      canDelete
-                      onRefresh={refresh}
-                      size="sm"
-                    />
-                  ))}
+                  {trackGroups.length > 0 ? (
+                    <div className="grid gap-6">
+                      {trackGroups.map((group) => (
+                        <section
+                          key={group.category || "uncategorized"}
+                          className="space-y-3"
+                        >
+                          <div className="flex items-center gap-2 px-1">
+                            <h3 className="text-sm font-semibold text-slate-700">
+                              {group.category || "No category"}
+                            </h3>
+                            <span className="whitespace-nowrap rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold leading-none text-slate-600">
+                              {group.files.length}{" "}
+                              {group.files.length === 1 ? "track" : "tracks"}
+                            </span>
+                          </div>
+                          <div className="grid gap-4">
+                            {group.files.map((track) => (
+                              <FileCard
+                                key={track.id}
+                                file={track}
+                                canDelete
+                                onRefresh={refresh}
+                                size="sm"
+                              />
+                            ))}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  ) : null}
 
                   {visibleTrackFiles.length === 0 &&
                   jbrowseTrackUploads.length === 0 ? (

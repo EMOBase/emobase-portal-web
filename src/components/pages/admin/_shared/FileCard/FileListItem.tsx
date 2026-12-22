@@ -12,7 +12,7 @@ export const FileListItem = ({
   icon,
   displayName,
   subtitle,
-  categoryPill,
+  subtitleLabel,
   onComplete,
   onError,
   size = "sm",
@@ -23,7 +23,7 @@ export const FileListItem = ({
   icon: string;
   displayName?: string;
   subtitle?: string;
-  categoryPill?: boolean;
+  subtitleLabel?: string;
   onComplete: () => void;
   onError?: (error: unknown) => void;
   size?: "sm" | "md";
@@ -66,7 +66,7 @@ export const FileListItem = ({
         name: file.name,
         displayName,
         subtitle,
-        categoryPill,
+        subtitleLabel,
         category,
         icon,
         status: error ? "ERROR" : "UPLOADING",
