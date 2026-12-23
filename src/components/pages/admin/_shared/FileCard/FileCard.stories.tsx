@@ -57,7 +57,11 @@ export const AllCases: Story = {
         uploadProgress={0}
         canUpload
       />
-      <FileCardBase file={makeFile()} isUploading uploadProgress={64} />
+      <FileCardBase
+        file={makeFile({ id: "file-uploading" })}
+        isUploading
+        uploadProgress={64}
+      />
       <FileCardBase
         file={makeFile({
           status: "PAUSED",
@@ -78,6 +82,7 @@ export const AllCases: Story = {
           progressTitle: "INDEXING GENOME",
           theme: "orange",
           size: "128 MB",
+          id: "file-processing",
         })}
         isUploading={false}
         uploadProgress={0}
@@ -210,7 +215,7 @@ export const PendingNotUploadable: Story = {
 export const Uploading: Story = {
   name: "Uploading — in transit",
   args: {
-    file: makeFile(),
+    file: makeFile({ id: "file-uploading" }),
     canUpload: true,
     isUploading: true,
     uploadProgress: 64,
@@ -244,13 +249,14 @@ export const Processing: Story = {
       progressTitle: "INDEXING GENOME",
       theme: "orange",
       size: "128 MB",
+      id: "file-processing",
     }),
     canUpload: true,
   },
 };
 
 export const Ready: Story = {
-  name: "Ready — complete + status badge",
+  name: "Ready — complete + actions",
   args: {
     file: makeFile({
       status: "READY",

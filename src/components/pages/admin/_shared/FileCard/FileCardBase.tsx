@@ -146,7 +146,6 @@ export const FileCardBase = ({
   const isDisabled = !isUploading && file.status === "DISABLED";
   const isPaused = !isUploading && file.status === "PAUSED";
   const [detailsOpen, setDetailsOpen] = React.useState(false);
-  const [menuOpen, setMenuOpen] = React.useState(false);
 
   // Only PENDING, PAUSED and ERROR cards expose an upload action. Drop accepts
   // the same files the upload button / picker would.
@@ -176,8 +175,6 @@ export const FileCardBase = ({
     ? "IN TRANSIT"
     : file.progressTitle;
 
-  const effectiveStatus = isUploading ? "UPLOADING" : file.status;
-
   const canDownload = !!file.downloadHref && !isUploading && !isDisabled;
   const canDelete =
     !!onDelete &&
@@ -192,17 +189,12 @@ export const FileCardBase = ({
 
   const actionsMenu =
     canViewDetails || canDownload || canReplaceAction || canDelete ? (
-      <Menu.Root open={menuOpen} onOpenChange={(open) => setMenuOpen(open)}>
+      <Menu.Root>
         <Menu.Trigger
           type="button"
           aria-label="File actions"
           title="File actions"
-          className={cn(
-            "flex size-7 shrink-0 items-center justify-center text-slate-400 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:text-slate-700",
-            cardSize === "md"
-              ? "rounded-full border border-slate-200 bg-white shadow-sm hover:bg-slate-50 hover:text-slate-700 data-[popup-open]:bg-slate-50"
-              : "rounded-lg hover:bg-slate-100 hover:text-slate-700 data-[popup-open]:bg-slate-100",
-          )}
+          className="flex size-7 shrink-0 items-center justify-center rounded-lg text-slate-400 outline-none transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-slate-100 data-[popup-open]:text-slate-700"
         >
           <MoreHorizontal className="size-4" />
         </Menu.Trigger>
@@ -414,7 +406,7 @@ export const FileCardBase = ({
             RESUME UPLOAD
           </button>
         ) : isDisabled ? (
-          <div className="ml-auto flex w-32 shrink-0 justify-end">
+          <div className="flex flex-1 items-center justify-end">
             <span className="rounded-sm bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-widest text-slate-400">
               DISABLED
             </span>
@@ -438,46 +430,10 @@ export const FileCardBase = ({
           </button>
         ) : null}
 
-        {/* Small cards always reserve a single icon slot for the actions menu
-            so the progress bar keeps the same width across every state —
-            including while uploading, before the file is listed. */}
-        {cardSize === "sm" ? (
-          <div className="flex w-8 shrink-0 items-center justify-end">
-            {actionsMenu}
-          </div>
-        ) : (
-          !isDisabled && (
-            <div className="flex w-32 shrink-0 items-center justify-end">
-              <span
-                className={cn(
-                  "rounded-sm px-4 py-1 text-xs font-bold whitespace-nowrap uppercase tracking-widest",
-                  isReady
-                    ? "bg-blue-700 text-white"
-                    : isPending || isPaused
-                      ? "bg-slate-100 text-slate-400"
-                      : isError
-                        ? "bg-red-100 text-red-600"
-                        : "bg-orange-100 text-orange-600",
-                )}
-              >
-                {effectiveStatus}
-              </span>
-            </div>
-          )
-        )}
-      </div>
-      {cardSize === "md" && !isDisabled && actionsMenu ? (
-        <div
-          className={cn(
-            "absolute -right-2 -top-2 z-10 transition-opacity",
-            menuOpen
-              ? "pointer-events-auto opacity-100"
-              : "pointer-events-none opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 max-md:pointer-events-auto max-md:opacity-100",
-          )}
-        >
+        <div className="flex w-8 shrink-0 items-center justify-end">
           {actionsMenu}
         </div>
-      ) : null}
+      </div>
       {canViewDetails ? (
         <FileDetailsDialog
           file={file}
