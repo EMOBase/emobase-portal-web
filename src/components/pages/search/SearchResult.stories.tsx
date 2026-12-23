@@ -118,14 +118,6 @@ export const OnlyOrthology: Story = {
               species: "Ptep",
               genes: [{ gene: "Ptep_000123", synonyms: ["pt123"] }],
             },
-            {
-              species: "Lsta",
-              genes: [{ gene: "Lyst_12345", synonyms: [] }],
-            },
-            {
-              species: "Dmel",
-              genes: [{ gene: "FBgn0001234", synonyms: ["CG1234"] }],
-            },
           ],
         },
         {
@@ -153,6 +145,20 @@ export const OnlyOrthology: Story = {
             {
               species: "Lsta",
               genes: [{ gene: "Lyst_54321", synonyms: ["Ls54321"] }],
+            },
+          ],
+        },
+        {
+          group: "OG0003456",
+          source: "OrthoFinder",
+          orthologs: [
+            {
+              species: "Tcas",
+              genes: [{ gene: "TC008901", synonyms: [] }],
+            },
+            {
+              species: "Dmel",
+              genes: [{ gene: "FBgn0034567", synonyms: ["CG3456"] }],
             },
           ],
         },

@@ -4,6 +4,7 @@ import type { AssemblyVersionDetail } from "@/utils/services/genomics";
 import { ExternalLink } from "lucide-react";
 
 type OrthologyList = Exclude<GeneSearchResult["orthologies"], undefined>;
+type Orthology = OrthologyList[number];
 
 type SearchResultByOrthologyProps = {
   orthologies: OrthologyList;
@@ -48,10 +49,7 @@ const SearchResultByOrthology: React.FC<SearchResultByOrthologyProps> = ({
   };
 
   const sortOrthologsByPreferredSpecies = (
-    orthologs: {
-      species: string;
-      genes: { gene: string; synonyms: string[] }[];
-    }[],
+    orthologs: Orthology["orthologs"],
   ) => {
     const preferredOrder = getPreferredSpeciesOrder();
     if (preferredOrder.length === 0) {
@@ -83,87 +81,131 @@ const SearchResultByOrthology: React.FC<SearchResultByOrthologyProps> = ({
     });
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      {orthologies.map(({ group, source, orthologs }, index) => {
-        const orderedOrthologs = sortOrthologsByPreferredSpecies(orthologs);
-        const totalGenes = orderedOrthologs.reduce(
-          (sum, o) => sum + o.genes.length,
-          0,
-        );
-        const totalSpecies = orderedOrthologs.length;
+  const groupedOrthologies = (() => {
+    const groups = new Map<
+      string,
+      { species1: string; species2: string; entries: Orthology[] }
+    >();
 
-        return (
-          <div
-            key={index}
-            className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-6 py-4 bg-slate-50/50 border-b border-slate-200">
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="font-mono text-sm font-medium text-slate-900">
-                  {group}
-                </span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">
-                  {source}
-                </span>
-                <span className="text-xs text-slate-500">
-                  {totalGenes} {totalGenes === 1 ? "gene" : "genes"} across{" "}
-                  {totalSpecies} {totalSpecies === 1 ? "species" : "species"}
-                </span>
-              </div>
-              {source.toLowerCase() === "eggnog6" ? (
-                <a
-                  href={`http://eggnog6.embl.de/search/ogs/${group}/`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-slate-600 hover:text-slate-900 transition-colors flex items-center gap-1 font-medium"
-                >
-                  View tree
-                  <ExternalLink className="size-3.5" />
-                </a>
-              ) : null}
-            </div>
-            <div className="divide-y divide-slate-100">
-              {orderedOrthologs.map(({ species, genes }) => (
-                <div
-                  key={species}
-                  className="px-6 py-4 grid grid-cols-1 md:grid-cols-[220px_1fr] gap-3 md:gap-6"
-                >
-                  <div className="text-sm font-medium text-slate-700 italic">
-                    {getSpeciesDisplayName(species)}
-                  </div>
-                  <div className="flex flex-wrap gap-3 items-center">
-                    {genes.length > 0 ? (
-                      genes.map(({ gene, synonyms }) => (
-                        <div
-                          key={gene}
-                          className="flex items-center gap-1 flex-wrap"
+    for (const orthology of orthologies) {
+      const orderedOrthologs = sortOrthologsByPreferredSpecies(
+        orthology.orthologs,
+      );
+      const species1 = orderedOrthologs[0]?.species;
+      const species2 = orderedOrthologs[1]?.species;
+      if (!species1 || !species2) continue;
+
+      const pairKey = [species1, species2].sort().join("|");
+      const group = groups.get(pairKey);
+      if (group) {
+        group.entries.push(orthology);
+      } else {
+        groups.set(pairKey, {
+          species1,
+          species2,
+          entries: [orthology],
+        });
+      }
+    }
+
+    return [...groups.values()];
+  })();
+
+  return (
+    <div className="flex flex-col gap-6">
+      {groupedOrthologies.map(({ species1, species2, entries }) => (
+        <div
+          key={`${species1}|${species2}`}
+          className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"
+        >
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200">
+              <thead className="bg-slate-50/50">
+                <tr>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    Algorithm
+                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    {getSpeciesDisplayName(species1)}
+                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    {getSpeciesDisplayName(species2)}
+                  </th>
+                  <th className="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    Link to tree
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-slate-100">
+                {entries.map(({ group, source, orthologs }, index) => (
+                  <tr
+                    key={`${group}-${source}-${index}`}
+                    className="hover:bg-slate-50/50 transition-colors [&>td]:align-top"
+                  >
+                    <td className="px-6 py-5 whitespace-nowrap text-sm font-medium text-slate-900">
+                      {source}
+                    </td>
+                    {[species1, species2].map((species) => {
+                      const genes =
+                        orthologs.find((o) => o.species === species)?.genes ??
+                        [];
+                      const infoUrl = getAssemblyInfoUrl(species);
+
+                      return (
+                        <td key={species} className="px-6 py-5 text-sm">
+                          <div className="grid grid-cols-[repeat(2,max-content)] gap-x-4 gap-y-2">
+                            {genes.length > 0 ? (
+                              genes.map(({ gene, synonyms }) => (
+                                <div
+                                  key={gene}
+                                  className="flex items-center gap-1 flex-wrap min-w-0 justify-self-start"
+                                >
+                                  <ExternalGeneLink
+                                    gene={gene}
+                                    species={species}
+                                    assemblyInfoUrl={infoUrl}
+                                    version={version}
+                                  />
+                                  {synonyms.length > 0 && (
+                                    <span className="text-slate-500">
+                                      ({synonyms.join(", ")})
+                                    </span>
+                                  )}
+                                </div>
+                              ))
+                            ) : (
+                              <span className="text-slate-400 italic">
+                                No genes
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      );
+                    })}
+                    <td className="px-6 py-5 whitespace-nowrap text-sm text-slate-500">
+                      {source.toLowerCase() === "eggnog6" ? (
+                        <a
+                          href={`http://eggnog6.embl.de/search/ogs/${group}/`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-slate-700 hover:text-slate-900 transition-colors inline-flex items-center gap-1 font-mono text-xs bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded"
                         >
-                          <ExternalGeneLink
-                            gene={gene}
-                            species={species}
-                            assemblyInfoUrl={getAssemblyInfoUrl(species)}
-                            version={version}
-                          />
-                          {synonyms.length > 0 && (
-                            <span className="text-slate-500 text-sm">
-                              ({synonyms.join(", ")})
-                            </span>
-                          )}
-                        </div>
-                      ))
-                    ) : (
-                      <span className="text-sm text-slate-400 italic">
-                        No genes
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                          {group}
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      ) : (
+                        <span className="text-slate-300 italic">
+                          No tree available
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        );
-      })}
+        </div>
+      ))}
       <div className="bg-slate-50 px-6 py-3 border border-slate-200 rounded-xl flex items-center justify-between">
         <span className="text-xs text-slate-500">
           Showing {orthologies.length}{" "}
