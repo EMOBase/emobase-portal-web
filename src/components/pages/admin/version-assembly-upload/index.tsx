@@ -50,6 +50,12 @@ const MAIN_FILE_CONFIGS: Record<string, MainFileConfig> = {
   "dsrna.csv": { category: "dsRNA Silencing", icon: "syringe" },
 };
 
+const UNCATEGORIZED_TRACK_CATEGORY = "__uncategorized__";
+
+function trackCategoryKey(category?: string) {
+  return category?.trim() || UNCATEGORIZED_TRACK_CATEGORY;
+}
+
 function computeFileStatus(fileDetail?: FileDetail | null): {
   status: FileStatus["status"];
   progress: number;
@@ -282,6 +288,30 @@ export default function VersionAssemblyUpload({
   const [pendingTrackFiles, setPendingTrackFiles] = React.useState<
     File[] | null
   >(null);
+  const [collapsedTrackCategories, setCollapsedTrackCategories] =
+    React.useState<Set<string>>(() => new Set());
+  const tracksSectionId = React.useId();
+
+  const toggleTrackCategory = (categoryKey: string) => {
+    setCollapsedTrackCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(categoryKey)) {
+        next.delete(categoryKey);
+      } else {
+        next.add(categoryKey);
+      }
+      return next;
+    });
+  };
+
+  const expandTrackCategory = (categoryKey: string) => {
+    setCollapsedTrackCategories((prev) => {
+      if (!prev.has(categoryKey)) return prev;
+      const next = new Set(prev);
+      next.delete(categoryKey);
+      return next;
+    });
+  };
 
   // Track uploads are queued and run one at a time, in the order they were
   // dropped/confirmed, so the backend creates their jobs in that same order.
@@ -297,6 +327,7 @@ export default function VersionAssemblyUpload({
       ...prev,
       { id, file, trackName, category, selectInDefaultSession, textIndex },
     ]);
+    expandTrackCategory(trackCategoryKey(category));
   }
 
   function handleAddSynonym(file: File) {
@@ -565,33 +596,56 @@ export default function VersionAssemblyUpload({
 
                   {trackGroups.length > 0 ? (
                     <div className="grid gap-6">
-                      {trackGroups.map((group) => (
-                        <section
-                          key={group.category || "uncategorized"}
-                          className="space-y-3"
-                        >
-                          <div className="flex items-center gap-2 px-1">
-                            <h3 className="text-sm font-semibold text-slate-700">
-                              {group.category || "No category"}
-                            </h3>
-                            <span className="whitespace-nowrap rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold leading-none text-slate-600">
-                              {group.files.length}{" "}
-                              {group.files.length === 1 ? "track" : "tracks"}
-                            </span>
-                          </div>
-                          <div className="grid gap-4">
-                            {group.files.map((track) => (
-                              <FileCard
-                                key={track.id}
-                                file={track}
-                                canDelete
-                                onRefresh={refresh}
-                                size="sm"
-                              />
-                            ))}
-                          </div>
-                        </section>
-                      ))}
+                      {trackGroups.map((group, index) => {
+                        const categoryKey = trackCategoryKey(group.category);
+                        const categoryCollapsed =
+                          collapsedTrackCategories.has(categoryKey);
+                        const categoryContentId = `${tracksSectionId}-category-${index}`;
+
+                        return (
+                          <section key={categoryKey} className="space-y-3">
+                            <div className="flex items-center gap-2 px-1">
+                              <h3 className="text-sm font-semibold text-slate-700">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    toggleTrackCategory(categoryKey)
+                                  }
+                                  aria-expanded={!categoryCollapsed}
+                                  aria-controls={categoryContentId}
+                                  className="-m-1 inline-flex items-center gap-1 rounded-md p-1 text-left outline-none transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  <ChevronRight
+                                    aria-hidden="true"
+                                    className={`size-3.5 shrink-0 text-slate-400 transition-transform ${categoryCollapsed ? "" : "rotate-90"}`}
+                                  />
+                                  {group.category || "No category"}
+                                </button>
+                              </h3>
+                              <span className="whitespace-nowrap rounded-full bg-slate-200/80 px-2 py-0.5 text-[11px] font-semibold leading-none text-slate-600">
+                                {group.files.length}{" "}
+                                {group.files.length === 1 ? "track" : "tracks"}
+                              </span>
+                            </div>
+                            <div
+                              id={categoryContentId}
+                              className={
+                                categoryCollapsed ? "hidden" : "grid gap-4"
+                              }
+                            >
+                              {group.files.map((track) => (
+                                <FileCard
+                                  key={track.id}
+                                  file={track}
+                                  canDelete
+                                  onRefresh={refresh}
+                                  size="sm"
+                                />
+                              ))}
+                            </div>
+                          </section>
+                        );
+                      })}
                     </div>
                   ) : null}
 
