@@ -6,6 +6,7 @@ export const JBrowseTrackFileCard = ({
   assemblyId,
   trackName,
   category,
+  description,
   selectInDefaultSession,
   textIndex,
   onComplete,
@@ -17,6 +18,7 @@ export const JBrowseTrackFileCard = ({
   assemblyId: string | number;
   trackName: string;
   category?: string;
+  description?: string;
   selectInDefaultSession?: boolean;
   textIndex?: boolean;
   onComplete: () => void;
@@ -31,6 +33,7 @@ export const JBrowseTrackFileCard = ({
       fileType: "jbrowse.track",
       trackName,
       category,
+      description,
       selectInDefaultSession,
       textIndex,
     }}

@@ -41,6 +41,10 @@ const TRACK_MANIFEST_COLUMNS = [
     hint: "optional: a group for the track, e.g. Functional annotation.",
   },
   {
+    name: "description",
+    hint: "optional: a plain-text description of the track, shown in JBrowse2 under About this track.",
+  },
+  {
     name: "selectInDefaultSession",
     hint: "optional: whether the track is shown in the default session (true or false).",
   },

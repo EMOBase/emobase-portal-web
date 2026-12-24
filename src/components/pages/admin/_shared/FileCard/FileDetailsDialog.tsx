@@ -58,6 +58,7 @@ export function FileDetailsDialog({
   const title = file.fileName ?? file.name;
   const hasTrackSection =
     details?.trackName !== undefined ||
+    details?.description !== undefined ||
     details?.selectInDefaultSession !== undefined ||
     details?.textIndex !== undefined;
   const hasOrthologySection =
@@ -101,6 +102,13 @@ export function FileDetailsDialog({
                 </DetailRow>
                 {details?.category ? (
                   <DetailRow label="Category">{details.category}</DetailRow>
+                ) : null}
+                {details?.description ? (
+                  <DetailRow label="Description">
+                    <span className="whitespace-pre-wrap">
+                      {details.description}
+                    </span>
+                  </DetailRow>
                 ) : null}
                 <DetailRow label="Default session">
                   <YesNo value={details?.selectInDefaultSession} />

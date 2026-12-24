@@ -14,6 +14,7 @@ export type UploadInput = {
   algorithm?: string;
   trackName?: string;
   category?: string;
+  description?: string;
   selectInDefaultSession?: boolean;
   textIndex?: boolean;
   species?: string;
@@ -44,6 +45,7 @@ export const upload = async (input: UploadInput): Promise<UploadResponse> => {
     algorithm,
     trackName,
     category,
+    description,
     selectInDefaultSession,
     textIndex,
     species,
@@ -73,6 +75,7 @@ export const upload = async (input: UploadInput): Promise<UploadResponse> => {
         ...(algorithm ? { algorithm } : {}),
         ...(trackName ? { trackName } : {}),
         ...(category ? { category } : {}),
+        ...(description ? { description } : {}),
         ...(selectInDefaultSession !== undefined
           ? { selectInDefaultSession: selectInDefaultSession.toString() }
           : {}),

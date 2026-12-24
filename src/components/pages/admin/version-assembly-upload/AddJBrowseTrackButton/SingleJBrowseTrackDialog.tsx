@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FileInput } from "@/components/ui/file-input";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "@/hooks/useForm";
 
 import type { OnConfirm } from "./types";
@@ -26,6 +27,7 @@ export function SingleJBrowseTrackDialog({
     file: File | null;
     trackName: string;
     category: string;
+    description: string;
     selectInDefaultSession: boolean;
     textIndex: boolean;
   }>({
@@ -33,6 +35,7 @@ export function SingleJBrowseTrackDialog({
       file: initialFile,
       trackName: "",
       category: "",
+      description: "",
       selectInDefaultSession: false,
       textIndex: false,
     },
@@ -51,6 +54,7 @@ export function SingleJBrowseTrackDialog({
         values.category.trim() || undefined,
         values.selectInDefaultSession,
         values.textIndex,
+        values.description.trim() || undefined,
       ),
   });
 
@@ -117,6 +121,20 @@ export function SingleJBrowseTrackDialog({
               value={form.values.category}
               onChange={(e) => form.setField("category", e.target.value)}
               placeholder="e.g., Functional annotation"
+              disabled={form.submitting}
+            />
+          </Field>
+
+          <Field
+            label="Description"
+            htmlFor="jbrowse-track-description"
+            optional
+          >
+            <Textarea
+              id="jbrowse-track-description"
+              value={form.values.description}
+              onChange={(e) => form.setField("description", e.target.value)}
+              placeholder="e.g., RNA-seq coverage from embryos"
               disabled={form.submitting}
             />
           </Field>

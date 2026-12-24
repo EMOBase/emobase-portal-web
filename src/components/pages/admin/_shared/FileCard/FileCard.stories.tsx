@@ -367,6 +367,8 @@ export const ReadyDeletable: Story = {
         createdBy: "admin",
         trackName: "RNA-seq coverage",
         category: "RNA-seq",
+        description:
+          "Read coverage from embryo RNA-seq, aligned to the genome.",
         selectInDefaultSession: true,
         textIndex: false,
         jobs: [

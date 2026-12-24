@@ -41,6 +41,7 @@ export type FileDetailsData = {
   createdBy?: string;
   trackName?: string;
   category?: string;
+  description?: string;
   selectInDefaultSession?: boolean;
   textIndex?: boolean;
   order?: number;

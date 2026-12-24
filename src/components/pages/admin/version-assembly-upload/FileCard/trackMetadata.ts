@@ -3,6 +3,7 @@ import type { FileDetail } from "@/utils/services/genomics";
 type TrackMetadata = {
   trackName?: string;
   category?: string;
+  description?: string;
   selectInDefaultSession?: boolean;
   textIndex?: boolean;
 };
@@ -10,6 +11,7 @@ type TrackMetadata = {
 type TrackJobPayload = {
   track_name?: unknown;
   category?: unknown;
+  description?: unknown;
   select_in_default_session?: unknown;
   text_index?: unknown;
 };
@@ -37,6 +39,7 @@ export function getTrackMetadata(
   return {
     trackName: nonEmptyString(payload?.track_name),
     category: nonEmptyString(payload?.category),
+    description: nonEmptyString(payload?.description),
     selectInDefaultSession: optionalBoolean(payload?.select_in_default_session),
     textIndex: optionalBoolean(payload?.text_index),
   };

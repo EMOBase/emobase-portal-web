@@ -4,6 +4,7 @@ export type OnConfirm = (
   category?: string,
   selectInDefaultSession?: boolean,
   textIndex?: boolean,
+  description?: string,
 ) => void;
 
 export type OnBatchConfirm = (bundleFile: File) => void;
