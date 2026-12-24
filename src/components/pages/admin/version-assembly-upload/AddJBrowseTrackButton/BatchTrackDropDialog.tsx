@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/utils/classname";
 import { formatBytes } from "@/utils/format";
 
@@ -20,6 +21,7 @@ export type BatchTrackDropConfirmRow = {
   file: File;
   trackName: string;
   category?: string;
+  description?: string;
   selectInDefaultSession: boolean;
   textIndex: boolean;
 };
@@ -29,6 +31,7 @@ type Row = {
   file: File;
   trackName: string;
   category: string;
+  description: string;
   selectInDefaultSession: boolean;
   textIndex: boolean;
 };
@@ -54,6 +57,7 @@ export function BatchTrackDropDialog({
       file,
       trackName: "",
       category: "",
+      description: "",
       selectInDefaultSession: false,
       textIndex: false,
     })),
@@ -145,6 +149,7 @@ export function BatchTrackDropDialog({
         file: row.file,
         trackName: row.trackName.trim(),
         category: row.category.trim() || undefined,
+        description: row.description.trim() || undefined,
         selectInDefaultSession: row.selectInDefaultSession,
         textIndex: row.textIndex,
       })),
@@ -165,7 +170,7 @@ export function BatchTrackDropDialog({
 
         <DialogBody className="flex min-h-0 flex-col overflow-hidden">
           <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200">
-            <table className="w-full min-w-[48rem] text-left text-sm">
+            <table className="w-full min-w-[58rem] text-left text-sm">
               <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th scope="col" className="w-8 px-2 py-2.5">
@@ -179,6 +184,9 @@ export function BatchTrackDropDialog({
                   </th>
                   <th scope="col" className="px-3 py-2.5">
                     Category
+                  </th>
+                  <th scope="col" className="px-3 py-2.5">
+                    Description
                   </th>
                   <th scope="col" className="px-3 py-2.5 text-center">
                     Default Session
@@ -196,6 +204,7 @@ export function BatchTrackDropDialog({
                   const rowError = errors[row.id]?.trackName;
                   const nameId = `batch-track-name-${row.id}`;
                   const categoryId = `batch-track-category-${row.id}`;
+                  const descriptionId = `batch-track-description-${row.id}`;
                   const errorId = `${nameId}-error`;
                   const isDragging = draggedId === row.id;
                   const targetPosition =
@@ -295,13 +304,17 @@ export function BatchTrackDropDialog({
                         </div>
                       </td>
                       <td className="max-w-[15rem] px-3 py-3">
-                        <p
-                          className="truncate font-medium text-slate-800"
-                          title={row.file.name}
-                        >
-                          {row.file.name}
-                        </p>
-                        <p className="mt-0.5 text-xs text-slate-400">
+                        <div className="flex h-10 items-center">
+                          <p
+                            className="min-w-0 truncate font-medium text-slate-800"
+                            title={row.file.name}
+                          >
+                            {row.file.name}
+                          </p>
+                        </div>
+                        {/* The filename's 20px line is centered in the 40px box,
+                            so pull the size up to keep the original 2px gap. */}
+                        <p className="-mt-2 text-xs text-slate-400">
                           {formatBytes(row.file.size)}
                         </p>
                       </td>
@@ -339,6 +352,19 @@ export function BatchTrackDropDialog({
                           }
                           placeholder="e.g., Functional annotation"
                           aria-label={`Category for ${row.file.name}`}
+                        />
+                      </td>
+                      <td className="min-w-[13rem] px-3 py-3">
+                        <Textarea
+                          id={descriptionId}
+                          value={row.description}
+                          onChange={(event) =>
+                            updateRow(row.id, {
+                              description: event.target.value,
+                            })
+                          }
+                          placeholder="e.g., RNA-seq coverage from embryos"
+                          aria-label={`Description for ${row.file.name}`}
                         />
                       </td>
                       <td className="px-3 py-3">

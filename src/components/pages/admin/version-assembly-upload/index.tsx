@@ -217,6 +217,7 @@ export default function VersionAssemblyUpload({
           fileType: "jbrowse.track",
           trackName,
           category: track.category,
+          description: track.description,
           selectInDefaultSession: track.selectInDefaultSession,
           textIndex: track.textIndex,
         }),
@@ -273,6 +274,7 @@ export default function VersionAssemblyUpload({
       file: File;
       trackName: string;
       category?: string;
+      description?: string;
       selectInDefaultSession?: boolean;
       textIndex?: boolean;
     }>
@@ -321,11 +323,20 @@ export default function VersionAssemblyUpload({
     category?: string,
     selectInDefaultSession?: boolean,
     textIndex?: boolean,
+    description?: string,
   ) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     setJBrowseTrackUploads((prev) => [
       ...prev,
-      { id, file, trackName, category, selectInDefaultSession, textIndex },
+      {
+        id,
+        file,
+        trackName,
+        category,
+        selectInDefaultSession,
+        textIndex,
+        description,
+      },
     ]);
     expandTrackCategory(trackCategoryKey(category));
   }
@@ -568,6 +579,7 @@ export default function VersionAssemblyUpload({
                       assemblyId={assemblyId}
                       trackName={activeTrackUpload.trackName}
                       category={activeTrackUpload.category}
+                      description={activeTrackUpload.description}
                       selectInDefaultSession={
                         activeTrackUpload.selectInDefaultSession
                       }
@@ -776,6 +788,7 @@ export default function VersionAssemblyUpload({
                     row.category,
                     row.selectInDefaultSession,
                     row.textIndex,
+                    row.description,
                   ),
                 );
               }}
