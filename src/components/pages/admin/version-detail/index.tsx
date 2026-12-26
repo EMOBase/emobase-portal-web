@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowRight, ChevronRight, Loader2 } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 
 import AddAssemblyCard from "./AddAssemblyCard";
 import AssemblyCard from "./AssemblyCard";
@@ -69,7 +69,6 @@ export default function VersionDetail({ versionName }: VersionDetailProps) {
   const loadFailed = Boolean(error) && !versionData;
 
   const { release, busy } = useVersionRelease(versionName, {
-    isDefault: versionData?.isDefault,
     onSettled: () => setRefreshKey((prev) => prev + 1),
   });
 
@@ -188,7 +187,6 @@ export default function VersionDetail({ versionName }: VersionDetailProps) {
             isDefault={versionData?.isDefault}
             busy={busy}
             onRelease={handleAction}
-            onSync={handleAction}
           />
         )}
       </div>
@@ -201,18 +199,6 @@ export default function VersionDetail({ versionName }: VersionDetailProps) {
           )}
           onRetry={() => setRefreshKey((prev) => prev + 1)}
         />
-      ) : null}
-
-      {busy && !loadFailed ? (
-        <div className="mb-6 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
-          <Loader2 className="size-4 shrink-0 animate-spin" />
-          <span>
-            {versionData?.isDefault
-              ? "Sync in progress"
-              : "Release in progress"}{" "}
-            — rebuilding BLAST databases and updating JBrowse2 defaults.
-          </span>
-        </div>
       ) : null}
 
       {loadFailed ? null : (
