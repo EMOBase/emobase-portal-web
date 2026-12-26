@@ -13,7 +13,6 @@ const meta = {
     isDefault: false,
     busy: false,
     onRelease: () => {},
-    onSync: () => {},
   },
   argTypes: {
     status: {
@@ -40,14 +39,4 @@ export const SetAsDefault: Story = {
 export const SetAsDefaultStarted: Story = {
   name: "Set as Default started (PROCESSING)",
   args: { status: "PROCESSING", busy: true },
-};
-
-export const Sync: Story = {
-  name: "Sync (is default)",
-  args: { isDefault: true },
-};
-
-export const Syncing: Story = {
-  name: "Syncing (status PROCESSING after sync started)",
-  args: { status: "PROCESSING", isDefault: true, busy: true },
 };

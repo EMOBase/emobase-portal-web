@@ -26,7 +26,7 @@ export const DsRNA: Story = {
 };
 
 export const Genome: Story = {
-  name: "genomic.fna — BLAST on Sync",
+  name: "genomic.fna — assembly and BLAST rebuild",
   args: {
     fileType: "genomic.fna",
     currentName: "GCF_000002335.3_Tcas5.2_genomic.fna.gz",

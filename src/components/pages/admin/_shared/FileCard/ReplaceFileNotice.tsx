@@ -2,18 +2,14 @@ import { TriangleAlert } from "lucide-react";
 
 import { cn } from "@/utils/classname";
 
-/** The version-page actions that rebuild BLAST from the current files. */
-const BLAST_REBUILD_NOTE =
-  "BLAST is rebuilt by Set as Default on the version page, or by Sync if the version is already default.";
-
 /** What a replacement rebuilds, per single-file type. */
 const REBUILD_NOTES: Record<string, string> = {
-  "genomic.fna": `The JBrowse2 assembly is rebuilt. ${BLAST_REBUILD_NOTE}`,
+  "genomic.fna": "The JBrowse2 assembly and BLAST database are rebuilt.",
   "genomic.gff":
     "The gene index, gene synonyms and the JBrowse2 annotation track are rebuilt.",
-  "rna.fna": `The search index is rebuilt. ${BLAST_REBUILD_NOTE}`,
+  "rna.fna": "The search index and BLAST database are rebuilt.",
   "cds.fna": "The search index is rebuilt.",
-  "protein.faa": `The search index is rebuilt. ${BLAST_REBUILD_NOTE}`,
+  "protein.faa": "The search index and BLAST database are rebuilt.",
   "dsrna.csv": "The dsRNA index is rebuilt.",
 };
 

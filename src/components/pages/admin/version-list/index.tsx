@@ -125,9 +125,7 @@ export default function VersionsManager() {
       await action();
       toastManager.add({
         type: "success",
-        title: `Release started for ${name}`,
-        description:
-          "Rebuilding BLAST databases and updating JBrowse2 defaults.",
+        title: `Version ${name} is now the default`,
       });
       refresh();
     } catch (err) {
@@ -141,8 +139,8 @@ export default function VersionsManager() {
     }
   }
 
-  // Release jobs run in workers; keep the list's status pills fresh while any
-  // version (including this one's uploads) is processing.
+  // Upload/processing jobs run in workers; keep the list's status pills fresh
+  // while any version is processing.
   const anyProcessing = versions.some(
     (version) => version.status === "PROCESSING",
   );
